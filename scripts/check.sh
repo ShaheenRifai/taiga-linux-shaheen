@@ -1,7 +1,8 @@
 #!/bin/sh
 # Formats and checks changed C++ files under src/ (excluding src/v1/) and tests/:
 #
-#   sh scripts/check.sh                  # files changed in git (staged, unstaged, untracked)
+#   sh scripts/check.sh                  # files changed since the default branch on origin
+#                                        # (committed, staged, unstaged, untracked)
 #   sh scripts/check.sh src/foo/bar.cpp  # specific files
 #
 # 1. License header: updates the copyright range of changed files to end in the
@@ -39,14 +40,17 @@ done
 
 cd "$root" || exit 2
 
-changed=$(git diff --name-only --diff-filter=d HEAD; git ls-files --others --exclude-standard)
+# Include commits that aren't on origin's default branch yet, so that committing
+# first doesn't leave nothing to check
+base=$(git merge-base HEAD origin/HEAD 2>/dev/null) || base=HEAD
+changed=$(git diff --name-only --diff-filter=d "$base"; git ls-files --others --exclude-standard)
 if [ $# -eq 0 ]; then
   files=$changed
 fi
 files=$(printf '%s\n' "$files" | grep -E '^(src|tests)/.*\.(cpp|hpp|h)$' | grep -v '^src/v1/' | sort -u)
 
 if [ -z "$files" ]; then
-  echo "No C++ files to check."
+  echo "No C++ files to check (none changed since $(git rev-parse --short "$base"))."
   exit 0
 fi
 

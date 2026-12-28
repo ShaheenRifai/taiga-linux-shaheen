@@ -21,10 +21,10 @@ These aren't checked by any tool:
 
 ## Checking changes
 
-`scripts/check.sh` runs clang-format, clang-tidy and clazy on changed C++ files. On Windows, run it from Git Bash; `bash` in PowerShell or cmd may start WSL instead, where the Windows paths in `compile_commands.json` don't work.
+`scripts/check.sh` runs clang-format, clang-tidy and clazy on C++ files changed since the default branch on origin (`origin/HEAD`). On Windows, run it from Git Bash; `bash` in PowerShell or cmd may start WSL instead, where the Windows paths in `compile_commands.json` don't work.
 
 ```sh
-sh scripts/check.sh                  # files changed in git (staged, unstaged, untracked)
+sh scripts/check.sh                  # files changed since the default branch on origin, committed or not
 sh scripts/check.sh src/foo/bar.cpp  # specific files
 ```
 
