@@ -46,21 +46,11 @@ std::optional<QString> findAnimeFolder(const int animeId) {
     if (!folder.isEmpty() && QFileInfo{folder}.isDir()) return folder;
   }
 
-  const auto libraryFolders = track::settings::libraryFolders();
+  if (auto folder = track::library()->animeFolder(animeId)) return folder;
 
-  // The folder of the episodes, unless they're next to those of other anime
-  for (const auto& path : track::library()->episodes(animeId)) {
-    auto folder = QFileInfo{path}.path();
-    const bool isRoot = std::ranges::any_of(libraryFolders, [&folder](const std::string& root) {
-      return QDir{QString::fromStdString(root)} == QDir{folder};
-    });
-    if (!isRoot && QFileInfo{folder}.isDir()) return folder;
-  }
-
-  for (const auto& path : libraryFolders) {
-    if (auto folder = track::findFolder(QString::fromStdString(path), animeId)) {
-      return folder;
-    }
+  // The folder may be newer than the last scan
+  for (const auto& path : track::settings::libraryFolders()) {
+    if (auto folder = track::findFolder(QString::fromStdString(path), animeId)) return folder;
   }
 
   return std::nullopt;

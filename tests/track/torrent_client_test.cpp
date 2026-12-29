@@ -19,12 +19,15 @@
 #include "track/torrent_client.hpp"
 
 #include <QDir>
+#include <QFile>
+#include <QSignalSpy>
 #include <QTest>
 #include <string>
 
 #include "media/anime.hpp"
 #include "media/anime_db.hpp"
 #include "media/anime_settings.hpp"
+#include "track/library.hpp"
 #include "track/settings.hpp"
 #include "track/torrent.hpp"
 #include "utils/data_folder.hpp"
@@ -132,6 +135,37 @@ private slots:
     QCOMPARE(track::torrents::downloadFolder(makeTorrent(10)), QString{});
   }
 
+  void libraryFolder() {
+    const auto root = makeFolder(u"library"_s);
+    const auto withEpisodes = makeFolder(u"library/Shows/Third Show S1"_s);
+    const auto withoutEpisodes = makeFolder(u"library/Fourth Show"_s);
+    QVERIFY(makeFile(withEpisodes + u"/Third Show - 01.mkv"_s));
+    QVERIFY(makeFile(root + u"/Fifth Show - 01.mkv"_s));
+    anime::db()->updateItems(
+        {makeAnime(30, "Third Show"), makeAnime(40, "Fourth Show"), makeAnime(50, "Fifth Show")});
+
+    const auto downloads = makeFolder(u"downloads"_s);
+    track::settings::setTorrentDownloadFolder(downloads.toStdString());
+    track::settings::setLibraryMinFileSize(0);
+    track::settings::setLibraryFolders({root.toStdString()});
+    const QSignalSpy spy{track::library(), &track::Library::scanFinished};
+    track::library()->scan();
+    QTRY_COMPARE(spy.count(), 1);
+
+    QCOMPARE(track::torrents::downloadFolder(makeTorrent(30)), withEpisodes);
+    QCOMPARE(track::torrents::downloadFolder(makeTorrent(40)), withoutEpisodes);
+    // The library folder itself isn't the folder of an anime.
+    QCOMPARE(track::torrents::downloadFolder(makeTorrent(50)), downloads);
+
+    // The folder was removed after the scan.
+    QVERIFY(QDir{withoutEpisodes}.removeRecursively());
+    QCOMPARE(track::torrents::downloadFolder(makeTorrent(40)), downloads);
+
+    track::settings::setTorrentUseAnimeFolder(false);
+    QCOMPARE(track::torrents::downloadFolder(makeTorrent(30)), downloads);
+    track::settings::setLibraryFolders({});
+  }
+
   void subfolder() {
     const auto downloads = makeFolder(u"subfolders"_s);
     track::settings::setTorrentDownloadFolder(downloads.toStdString());
@@ -184,6 +218,11 @@ private:
     const auto path = dataFolder_.path() + u'/' + name;
     QDir{}.mkpath(path);
     return path;
+  }
+
+  static bool makeFile(const QString& path) {
+    QFile file{path};
+    return file.open(QIODevice::WriteOnly);
   }
 
   static Anime makeAnime(const int id, const std::string& title) {

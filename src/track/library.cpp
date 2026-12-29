@@ -177,6 +177,30 @@ std::optional<QString> Library::episodePath(const int animeId, const int number)
   return path;
 }
 
+std::optional<QString> Library::animeFolder(const int animeId) const {
+  const auto roots = settings::libraryFolders();
+  const auto isUsable = [&roots](const QString& folder) {
+    const bool isRoot = std::ranges::any_of(roots, [&folder](const std::string& root) {
+      return QDir{QString::fromStdString(root)} == QDir{folder};
+    });
+    return !isRoot && QFileInfo{folder}.isDir();
+  };
+
+  // The folder of the episodes, unless they're directly in a library folder
+  for (const auto& path : episodes(animeId)) {
+    auto folder = QFileInfo{path}.path();
+    if (isUsable(folder)) return folder;
+  }
+
+  // A folder without episodes may still be named after the anime
+  for (const auto& folder : files_.folders) {
+    auto episode = recognition::parseFileInfo(QFileInfo{folder});
+    if (recognition::identify(episode) == animeId && isUsable(folder)) return folder;
+  }
+
+  return std::nullopt;
+}
+
 void Library::onFilesListed(const Files& files) {
   isListing_ = false;
 

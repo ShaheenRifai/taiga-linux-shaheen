@@ -61,6 +61,8 @@ public:
   bool isNextEpisodeAvailable(int animeId) const;
   // Path of an episode that still exists
   std::optional<QString> episodePath(int animeId, int number) const;
+  // The folder of the anime, going by the last scan instead of reading the library folders again
+  std::optional<QString> animeFolder(int animeId) const;
 
 signals:
   void scanStarted();
