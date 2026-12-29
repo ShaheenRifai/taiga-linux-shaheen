@@ -24,11 +24,7 @@ namespace gui {
 
 enum class NavigationItemDataRole {
   PageIndex = Qt::UserRole,
-  HasChildren,
-  IsChild,
-  IsLastChild,
   IsSeparator,
-  ListStatus,
   Counter,
 };
 
@@ -42,7 +38,6 @@ public:
   void paint(QPainter*, const QStyleOptionViewItem&, const QModelIndex&) const override;
 
 private:
-  void paintBranch(QPainter*, QRect, bool) const;
   void paintCounter(QPainter*, QRect, const int) const;
   void paintSeparator(QPainter*, const QRect&) const;
 };

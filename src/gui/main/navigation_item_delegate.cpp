@@ -38,40 +38,10 @@ void NavigationItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem
 
   QStyledItemDelegate::paint(painter, option, index);
 
-  // Branch
-  if (index.data(static_cast<int>(NavigationItemDataRole::IsChild)).toBool()) {
-    const bool isLastChild =
-        index.data(static_cast<int>(NavigationItemDataRole::IsLastChild)).toBool();
-    paintBranch(painter, option.rect, isLastChild);
-  }
-
   // Counter
   if (const int count = index.data(static_cast<int>(NavigationItemDataRole::Counter)).toInt()) {
     paintCounter(painter, option.rect, count);
   }
-}
-
-void NavigationItemDelegate::paintBranch(QPainter* painter, QRect rect, bool isLastChild) const {
-  const PainterStateSaver painterStateSaver(painter);
-
-  rect.setLeft(8);
-  rect.setWidth(16);
-
-  const QPoint center = rect.center();
-
-  painter->setPen([painter]() {
-    auto pen = painter->pen();
-    pen.setColor(theme()->colors().border);
-    return pen;
-  }());
-
-  if (isLastChild) {
-    painter->drawLine({center.x(), rect.top()}, center);
-  } else {
-    painter->drawLine(center.x(), rect.top(), center.x(), rect.bottom());
-  }
-
-  painter->drawLine(center.x() + painter->pen().width(), center.y(), rect.right(), center.y());
 }
 
 void NavigationItemDelegate::paintCounter(QPainter* painter, QRect rect, const int count) const {

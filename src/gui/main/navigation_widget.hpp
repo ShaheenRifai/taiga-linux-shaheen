@@ -19,7 +19,6 @@
 #pragma once
 
 #include <QTreeWidget>
-#include <optional>
 
 namespace anime::list {
 enum class Status;
@@ -38,7 +37,6 @@ public:
   NavigationWidget(QWidget* parent);
 
   QTreeWidgetItem* findItemByPage(MainWindowPage page) const;
-  QTreeWidgetItem* findListStatusItem(anime::list::Status status) const;
 
 public slots:
   void refresh();
@@ -48,16 +46,10 @@ signals:
   void currentListStatusChanged(anime::list::Status status);
 
 protected:
-  void dragEnterEvent(QDragEnterEvent* event) override;
-  void dragMoveEvent(QDragMoveEvent* event) override;
-  void dropEvent(QDropEvent* event) override;
   void mouseMoveEvent(QMouseEvent* event) override;
 
 private:
-  // Status of the list that's under the cursor, if any
-  std::optional<anime::list::Status> listStatusAt(const QPoint& pos) const;
   QTreeWidgetItem* addItem(const QString& text, const QString& icon, MainWindowPage page);
-  QTreeWidgetItem* addChildItem(QTreeWidgetItem* parent, const QString& text);
   void addSeparator();
   void setItemData(QTreeWidgetItem* item, NavigationItemDataRole role, const QVariant& value);
 };
