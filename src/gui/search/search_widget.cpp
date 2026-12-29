@@ -248,8 +248,8 @@ void SearchWidget::enterPage() {
 void SearchWidget::applyDefaultSeason() {
   const auto date = QDate::currentDate().addDays(14);
   // Broadcast seasons follow the calendar quarters, starting with winter in January.
-  const auto season = static_cast<anime::SeasonName>(
-      static_cast<int>(anime::SeasonName::Winter) + (date.month() - 1) / 3);
+  const auto season = static_cast<anime::SeasonName>(static_cast<int>(anime::SeasonName::Winter) +
+                                                     (date.month() - 1) / 3);
 
   {
     const QSignalBlocker yearBlocker{comboYear_};

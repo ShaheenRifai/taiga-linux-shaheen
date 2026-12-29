@@ -18,11 +18,17 @@
 
 #include "list_widget.hpp"
 
+#include <QAbstractItemView>
 #include <QActionGroup>
 #include <QDateTime>
+#include <QDropEvent>
 #include <QFileDialog>
+#include <QLineEdit>
 #include <QListView>
 #include <QMenu>
+#include <QMimeData>
+#include <QShortcut>
+#include <QTabBar>
 #include <QToolBar>
 #include <QToolButton>
 #include <format>
@@ -38,9 +44,9 @@
 #include "gui/models/anime_list_model.hpp"
 #include "gui/models/anime_list_proxy_model.hpp"
 #include "gui/settings/settings.hpp"
+#include "gui/utils/format.hpp"
 #include "gui/utils/session.hpp"
 #include "gui/utils/theme.hpp"
-#include "gui/utils/format.hpp"
 #include "media/anime_db.hpp"
 #include "media/anime_list.hpp"
 #include "media/anime_list_utils.hpp"
@@ -51,13 +57,6 @@
 #include "sync/queue.hpp"
 #include "sync/service.hpp"
 #include "taiga/settings_store.hpp"
-
-#include <QAbstractItemView>
-#include <QDropEvent>
-#include <QLineEdit>
-#include <QMimeData>
-#include <QShortcut>
-#include <QTabBar>
 
 namespace gui {
 
@@ -172,9 +171,9 @@ void ListWidget::initTabs() {
           });
 
   connect(sync::queue(), &sync::Queue::changed, this, &ListWidget::refreshTabs);
-  for (const auto* service : std::initializer_list<sync::Service*>{sync::anilist::Service::instance(),
-                                                             sync::kitsu::Service::instance(),
-                                                             sync::myanimelist::Service::instance()}) {
+  for (const auto* service : std::initializer_list<sync::Service*>{
+           sync::anilist::Service::instance(), sync::kitsu::Service::instance(),
+           sync::myanimelist::Service::instance()}) {
     connect(service, &sync::Service::listEntriesFetched, this, &ListWidget::refreshTabs);
   }
   refreshTabs();
@@ -211,8 +210,9 @@ void ListWidget::refreshTabs() {
   }
   for (int i = 1; i < tabs_->count(); ++i) {
     const int status = tabs_->tabData(i).toInt();
-    tabs_->setTabText(i, u"%1 (%2)"_s.arg(formatListStatus(static_cast<anime::list::Status>(status)))
-                             .arg(counts[status]));
+    tabs_->setTabText(i,
+                      u"%1 (%2)"_s.arg(formatListStatus(static_cast<anime::list::Status>(status)))
+                          .arg(counts[status]));
   }
 }
 

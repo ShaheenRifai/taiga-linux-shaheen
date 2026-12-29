@@ -21,13 +21,13 @@
 #include <QDateTime>
 #include <QKeyEvent>
 #include <QScrollBar>
-#include <QTextBrowser>
 #include <QSet>
+#include <QTextBrowser>
 #include <QVBoxLayout>
 
 #include "gui/library/library_actions.hpp"
-#include "gui/main/navigation_widget.hpp"
 #include "gui/main/main_window.hpp"
+#include "gui/main/navigation_widget.hpp"
 #include "media/anime.hpp"
 #include "media/anime_db.hpp"
 #include "media/anime_history.hpp"
@@ -128,7 +128,8 @@ void HomeWidget::refresh() {
 
   QList<int> ids;
   for (const auto& item : history) {
-    if (available.contains(item.animeId) && !ids.contains(item.animeId)) ids.push_back(item.animeId);
+    if (available.contains(item.animeId) && !ids.contains(item.animeId))
+      ids.push_back(item.animeId);
   }
   for (const int id : available) {
     if (!ids.contains(id)) ids.push_back(id);
@@ -161,8 +162,8 @@ void HomeWidget::refresh() {
   }
 
   const auto weekAgo = QDateTime::currentSecsSinceEpoch() - qint64{7} * 24 * 60 * 60;
-  const auto watched = std::ranges::count_if(
-      history, [weekAgo](const auto& item) { return item.time >= weekAgo; });
+  const auto watched =
+      std::ranges::count_if(history, [weekAgo](const auto& item) { return item.time >= weekAgo; });
   text += u"<p>You've watched %1 episodes last week.</p>"_s.arg(watched);
 
   text += available.isEmpty()

@@ -23,10 +23,10 @@
 #include <QJsonObject>
 
 #include "base/string.hpp"
-#include "gui/settings/settings.hpp"
 #include "gui/common/anime_list_view_base.hpp"
 #include "gui/models/anime_list_model.hpp"
 #include "gui/models/anime_list_proxy_model.hpp"
+#include "gui/settings/settings.hpp"
 #include "media/anime_season.hpp"
 #include "taiga/path.hpp"
 

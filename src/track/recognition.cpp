@@ -16,10 +16,10 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include <QRegularExpression>
 #include "recognition.hpp"
 
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <anitomy.hpp>
 #include <format>
 #include <optional>
@@ -129,8 +129,7 @@ Episode parse(std::string_view input, const anitomy::Options options) {
 
   // An audio tag such as "2.0x2" would otherwise be read as season 2.0, episode 2.
   static const QRegularExpression audioTag{u"\\b[1-7]\\.[01]x\\d\\b"_s};
-  const auto cleaned =
-      QString::fromUtf8(input.data(), input.size()).remove(audioTag).toStdString();
+  const auto cleaned = QString::fromUtf8(input.data(), input.size()).remove(audioTag).toStdString();
 
   auto elements = anitomy::parse(cleaned, options);
   episode.setElements(elements);

@@ -82,12 +82,13 @@ private slots:
   void laterSeasonsAndMovies() {
     anime::db()->updateItem(
         Anime{.id = 10, .episodeCount = 12, .titles = {.romaji = "Seihantai na Kimi to Boku"}});
-    anime::db()->updateItem(Anime{
-        .id = 11, .episodeCount = 12, .titles = {.romaji = "Seihantai na Kimi to Boku 2nd Season"}});
-    anime::db()->updateItem(Anime{
-        .id = 12,
-        .episodeCount = 1,
-        .titles = {.romaji = "Shibou Yuugi de Meshi wo Kuu. 44: CLOUDY BEACH"}});
+    anime::db()->updateItem(Anime{.id = 11,
+                                  .episodeCount = 12,
+                                  .titles = {.romaji = "Seihantai na Kimi to Boku 2nd Season"}});
+    anime::db()->updateItem(
+        Anime{.id = 12,
+              .episodeCount = 1,
+              .titles = {.romaji = "Shibou Yuugi de Meshi wo Kuu. 44: CLOUDY BEACH"}});
 
     QTemporaryDir dir;
     for (const auto& name : {u"[G] Seihantai na Kimi to Boku S2 - 01.mkv"_s,
@@ -120,14 +121,14 @@ private slots:
   }
 
   void shortNameWithSeason() {
-    anime::db()->updateItem(Anime{.id = 30,
-                                  .episodeCount = 25,
-                                  .titles = {.romaji = "Re:Zero kara Hajimeru Isekai Seikatsu",
-                                             .synonyms = {"ReZero"}}});
     anime::db()->updateItem(Anime{
-        .id = 31,
-        .episodeCount = 19,
-        .titles = {.romaji = "Re:Zero kara Hajimeru Isekai Seikatsu 4th Season"}});
+        .id = 30,
+        .episodeCount = 25,
+        .titles = {.romaji = "Re:Zero kara Hajimeru Isekai Seikatsu", .synonyms = {"ReZero"}}});
+    anime::db()->updateItem(
+        Anime{.id = 31,
+              .episodeCount = 19,
+              .titles = {.romaji = "Re:Zero kara Hajimeru Isekai Seikatsu 4th Season"}});
 
     QTemporaryDir dir;
     QFile file{dir.filePath(u"[G] Re Zero S04E06 [1080p].mkv"_s)};

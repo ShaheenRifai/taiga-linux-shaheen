@@ -18,6 +18,7 @@
 
 #include "main_window.hpp"
 
+#include <QAbstractItemView>
 #include <QAction>
 #include <QApplication>
 #include <QCloseEvent>
@@ -27,11 +28,10 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
-#include <QAbstractItemView>
 #include <QMenu>
-#include <QTimer>
-#include <QShortcut>
 #include <QMessageBox>
+#include <QShortcut>
+#include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <algorithm>
@@ -41,12 +41,12 @@
 
 #include "app/application.hpp"
 #include "base/string.hpp"
-#include "gui/main/home_widget.hpp"
 #include "gui/common/spinner_widget.hpp"
 #include "gui/history/history_widget.hpp"
 #include "gui/library/library_widget.hpp"
 #include "gui/list/list_widget.hpp"
 #include "gui/main/about_dialog.hpp"
+#include "gui/main/home_widget.hpp"
 #include "gui/main/navigation_controller.hpp"
 #include "gui/main/navigation_widget.hpp"
 #include "gui/main/now_playing_widget.hpp"
@@ -671,14 +671,15 @@ void MainWindow::initTrayIcon() {
             if (!item) return;
 
             const auto title = QString::fromStdString(anime::preferredTitle(*item));
-            const auto text = state.reason == track::UpdateDecision::Reason::SkipsAhead
-                            ? tr("%1: episode %2 is ahead of your progress (%3). Update anyway?")
-                                  .arg(title)
-                                  .arg(state.episode)
-                                  .arg(state.previousEpisode)
-                            : tr("%1: do you want to update your list to episode %2?")
-                                  .arg(title)
-                                  .arg(state.episode);
+            const auto text =
+                state.reason == track::UpdateDecision::Reason::SkipsAhead
+                    ? tr("%1: episode %2 is ahead of your progress (%3). Update anyway?")
+                          .arg(title)
+                          .arg(state.episode)
+                          .arg(state.previousEpisode)
+                    : tr("%1: do you want to update your list to episode %2?")
+                          .arg(title)
+                          .arg(state.episode);
 
             // No parent, so that it's shown even while the main window is in the tray.
             auto* box = new QMessageBox{QMessageBox::Question, tr("Confirm list update"), text,
@@ -701,7 +702,8 @@ void MainWindow::initTrayIcon() {
             connect(track::updateSession(), &track::UpdateSession::stateChanged, box,
                     [box, state](const track::UpdateState& current) {
                       if (current.phase != track::UpdateState::Phase::Committed) return;
-                      if (current.animeId != state.animeId || current.episode < state.episode) return;
+                      if (current.animeId != state.animeId || current.episode < state.episode)
+                        return;
                       box->disconnect();
                       box->deleteLater();
                     });
