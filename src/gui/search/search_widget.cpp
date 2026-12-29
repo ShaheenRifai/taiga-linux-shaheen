@@ -20,6 +20,7 @@
 
 #include <QActionGroup>
 #include <QLineEdit>
+#include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
 
@@ -77,13 +78,16 @@ SearchWidget::SearchWidget(QWidget* parent)
   proxyModel_->sort(session.searchListSortColumn(), session.searchListSortOrder());
   proxyModel_->setFilters(session.searchListFilters());
   proxyModel_->setNsfwHidden(gui::settings::hideNsfw());
+  proxyModel_->setUnknownTypeLast(true);
 
   taiga::settingsStore()->observe(this, {gui::settings::kHideNsfw}, [this] {
     proxyModel_->setNsfwHidden(gui::settings::hideNsfw());
   });
 
   static const auto filterValue = [](QComboBox* combo, int index) {
-    return index > -1 ? std::optional<int>{combo->itemData(index).toInt()} : std::nullopt;
+    // The "All" entry carries no data.
+    const auto data = combo->itemData(index);
+    return data.isValid() ? std::optional<int>{data.toInt()} : std::nullopt;
   };
 
   auto filtersLayout = new QHBoxLayout();
@@ -132,9 +136,11 @@ SearchWidget::SearchWidget(QWidget* parent)
   // Type
   {
     comboType_->setPlaceholderText("Type");
+    comboType_->addItem(tr("All"));
     for (const auto type : anime::kTypes) {
       comboType_->addItem(formatType(type), static_cast<int>(type));
     }
+    comboType_->setCurrentIndex(0);
     if (proxyModel_->filters().type) {
       comboType_->setCurrentText(
           formatType(static_cast<anime::Type>(*proxyModel_->filters().type)));
@@ -149,9 +155,11 @@ SearchWidget::SearchWidget(QWidget* parent)
   // Status
   {
     comboStatus_->setPlaceholderText("Status");
+    comboStatus_->addItem(tr("All"));
     for (const auto status : anime::kStatuses) {
       comboStatus_->addItem(formatStatus(status), static_cast<int>(status));
     }
+    comboStatus_->setCurrentIndex(0);
     if (proxyModel_->filters().status) {
       comboStatus_->setCurrentText(
           formatStatus(static_cast<anime::Status>(*proxyModel_->filters().status)));
@@ -166,9 +174,11 @@ SearchWidget::SearchWidget(QWidget* parent)
   // List status
   {
     comboListStatus_->setPlaceholderText("List status");
+    comboListStatus_->addItem(tr("All"));
     for (const auto status : anime::list::kStatuses) {
       comboListStatus_->addItem(formatListStatus(status), static_cast<int>(status));
     }
+    comboListStatus_->setCurrentIndex(0);
     if (proxyModel_->filters().listStatus.status) {
       comboListStatus_->setCurrentText(formatListStatus(
           static_cast<anime::list::Status>(*proxyModel_->filters().listStatus.status)));
@@ -210,10 +220,6 @@ SearchWidget::SearchWidget(QWidget* parent)
   // List
   setViewMode(session.searchListViewMode());
 
-  // Search
-  connect(mainWindow()->searchBox(), &QLineEdit::returnPressed, this,
-          [this]() { performSearch(); });
-
   const QList<sync::Service*> services{
       sync::anilist::Service::instance(),
       sync::kitsu::Service::instance(),
@@ -226,6 +232,49 @@ SearchWidget::SearchWidget(QWidget* parent)
               model_->addIds(ids);
             });
   }
+}
+
+void SearchWidget::enterPage() {
+  const auto filters = proxyModel_->filters();
+  if (!hasEntered_ || (!filters.year && !filters.season)) {
+    // On first opening, start from "All" rather than whatever was picked last time.
+    if (!hasEntered_) clearFilters();
+    hasEntered_ = true;
+    applyDefaultSeason();
+  }
+}
+
+// The season that is airing, or the next one if it starts within two weeks.
+void SearchWidget::applyDefaultSeason() {
+  const auto date = QDate::currentDate().addDays(14);
+  // Broadcast seasons follow the calendar quarters, starting with winter in January.
+  const auto season = static_cast<anime::SeasonName>(static_cast<int>(anime::SeasonName::Winter) +
+                                                     (date.month() - 1) / 3);
+
+  {
+    const QSignalBlocker yearBlocker{comboYear_};
+    const QSignalBlocker seasonBlocker{comboSeason_};
+    comboYear_->setCurrentText(QString::number(date.year()));
+    comboSeason_->setCurrentText(formatSeasonName(season));
+  }
+  proxyModel_->setYearFilter(date.year());
+  proxyModel_->setSeasonFilter(static_cast<int>(season));
+
+  // Fetch it once the page is on screen.
+  QTimer::singleShot(0, this, &SearchWidget::performSearch);
+}
+
+void SearchWidget::clearFilters() {
+  for (auto* combo : {comboYear_, comboSeason_, comboType_, comboStatus_, comboListStatus_}) {
+    const QSignalBlocker blocker{combo};
+    // The last three have an "All" entry to go back to.
+    combo->setCurrentIndex(combo == comboYear_ || combo == comboSeason_ ? -1 : 0);
+  }
+  proxyModel_->setYearFilter(std::nullopt);
+  proxyModel_->setSeasonFilter(std::nullopt);
+  proxyModel_->setTypeFilter(std::nullopt);
+  proxyModel_->setStatusFilter(std::nullopt);
+  proxyModel_->setListStatusFilter({});
 }
 
 void SearchWidget::saveState() {

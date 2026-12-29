@@ -47,7 +47,7 @@ public:
 
 private:
   void onEpisodeChanged(const std::optional<track::Episode>& episode);
-  void onUpdateStateChanged(const track::UpdateState& state);
+  void onListUpdated(const track::UpdateState& state);
   void updatePlaying();
 
   void send(const Event& event) const;

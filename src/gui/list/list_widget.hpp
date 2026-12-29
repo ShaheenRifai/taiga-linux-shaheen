@@ -20,6 +20,9 @@
 
 #include <QMenu>
 
+class QShortcut;
+class QTabBar;
+
 #include "gui/common/anime_list_view_base.hpp"
 #include "gui/common/page_widget.hpp"
 
@@ -37,17 +40,30 @@ class ListWidget final : public PageWidget {
 public:
   ListWidget(QWidget* parent);
 
+  // Shows anime that aren't on the list, looking them up online. Editing the search text or
+  // picking a tab goes back to the list.
+  void searchOnline(const QString& text);
   ListViewMode viewMode() const;
   void setViewMode(ListViewMode mode);
 
   void saveState();
 
+protected:
+  bool eventFilter(QObject* watched, QEvent* event) override;
+
 private:
+  void initTabs();
+  void refreshTabs();
+  void applyTab();
+  void stepTab(int step);
   void initToolbar();
   void initSortMenu();
   void initViewMenu();
   void initMoreMenu();
 
+  QTabBar* tabs_ = nullptr;
+  QList<QShortcut*> tabShortcuts_;
+  bool searchingOnline_ = false;
   AnimeListModel* model_ = nullptr;
   AnimeListProxyModel* proxyModel_ = nullptr;
   ListView* listView_ = nullptr;

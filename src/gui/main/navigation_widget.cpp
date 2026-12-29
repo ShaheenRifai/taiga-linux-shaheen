@@ -61,12 +61,6 @@ NavigationWidget::NavigationWidget(QWidget* parent) : QTreeWidget(parent) {
     constexpr auto pageIndexRole = static_cast<int>(NavigationItemDataRole::PageIndex);
     const auto page = current->data(0, pageIndexRole).value<MainWindowPage>();
     emit currentPageChanged(page);
-
-    if (page != MainWindowPage::List) return;
-
-    constexpr auto statusRole = static_cast<int>(NavigationItemDataRole::ListStatus);
-    const auto status = current->data(0, statusRole).value<anime::list::Status>();
-    emit currentListStatusChanged(status);
   });
 
   connect(sync::queue(), &sync::Queue::changed, this, &NavigationWidget::refresh);
@@ -85,34 +79,13 @@ void NavigationWidget::refresh() {
   setUpdatesEnabled(false);
   clear();
 
-  addItem("Home", "home", MainWindowPage::Home)->setDisabled(true);  // placeholder
-  addItem("Search", "search", MainWindowPage::Search);
+  addItem("Now Playing", "home", MainWindowPage::Home);
   addSeparator();
-
-  auto listItem = addItem("Anime List", "list_alt", MainWindowPage::List);
-  listItem->setExpanded(true);
-  setItemData(listItem, NavigationItemDataRole::HasChildren, true);
-
-  const auto statusCounts = []() {
-    QMap<anime::list::Status, int> statuses;
-    for (const auto& entry : anime::db()->entries()) {
-      statuses[entry.status] += 1;
-    }
-    return statuses;
-  }();
-  for (const auto status : anime::list::kStatuses) {
-    auto item = addChildItem(listItem, formatListStatus(status));
-    setItemData(item, NavigationItemDataRole::PageIndex, static_cast<int>(MainWindowPage::List));
-    setItemData(item, NavigationItemDataRole::IsLastChild,
-                status == anime::list::Status::PlanToWatch);
-    setItemData(item, NavigationItemDataRole::ListStatus, static_cast<int>(status));
-    setItemData(item, NavigationItemDataRole::Counter, statusCounts[status]);
-  }
-
+  addItem("Anime List", "list_alt", MainWindowPage::List);
   auto historyItem = addItem("History", "history", MainWindowPage::History);
   setItemData(historyItem, NavigationItemDataRole::Counter, sync::queue()->count());
-
   addSeparator();
+  addItem("Search", "search", MainWindowPage::Search);
   addItem("Library", "folder", MainWindowPage::Library);
   addItem("Torrents", "rss_feed", MainWindowPage::Torrents);
 

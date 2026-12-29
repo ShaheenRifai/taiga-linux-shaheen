@@ -143,7 +143,7 @@ void TorrentsWidget::initToolbar() {
   connect(actionFilter, &QAction::toggled, proxyModel_, &TorrentProxyModel::setNewEpisodesOnly);
 
   statusLabel_->setTextInteractionFlags(Qt::TextSelectableByMouse);
-  toolbarLayout_->insertWidget(0, statusLabel_, 1);
+  toolbarLayout_->insertWidget(0, statusLabel_);
 }
 
 void TorrentsWidget::showContextMenu() {

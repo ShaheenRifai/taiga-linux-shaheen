@@ -18,6 +18,7 @@
 
 #include "main_window.hpp"
 
+#include <QAbstractItemView>
 #include <QAction>
 #include <QApplication>
 #include <QCloseEvent>
@@ -28,6 +29,9 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMessageBox>
+#include <QShortcut>
+#include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <algorithm>
@@ -42,6 +46,7 @@
 #include "gui/library/library_widget.hpp"
 #include "gui/list/list_widget.hpp"
 #include "gui/main/about_dialog.hpp"
+#include "gui/main/home_widget.hpp"
 #include "gui/main/navigation_controller.hpp"
 #include "gui/main/navigation_widget.hpp"
 #include "gui/main/now_playing_widget.hpp"
@@ -323,6 +328,9 @@ void MainWindow::initPage(MainWindowPage page) {
 
   switch (page) {
     case MainWindowPage::Home:
+      qDeleteAll(ui_->homePage->findChildren<QLabel*>());  // placeholder
+      delete ui_->homePage->layout();
+      initPage(ui_->homePage, new HomeWidget(ui_->homePage));
       break;
 
     case MainWindowPage::Search:
@@ -521,25 +529,90 @@ void MainWindow::initToolbar() {
     }());
   }
 
-  // Search box
+  // Search box. It lives in the toolbar of whichever page uses it.
   {
-    searchBox_ = new QLineEdit();
+    searchBox_ = new QLineEdit(this);
     searchBox_->setClearButtonEnabled(true);
-    searchBox_->setFixedWidth(320);
+    searchBox_->setFixedWidth(160);
     searchBox_->setPlaceholderText(tr("Search"));
 
-    const auto before = ui_->actionSettings;
-    const auto insertSpacer = [this](QAction* before) {
-      ui_->toolbar->insertWidget(before, [this]() {
-        auto spacer = new QWidget(this);
-        spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        return spacer;
-      }());
-    };
+    // Keeps a gap between the box and whatever is to its left.
+    auto* searchContainer = new QWidget(this);
+    auto* searchLayout = new QHBoxLayout(searchContainer);
+    searchLayout->setContentsMargins(16, 0, 0, 0);
+    searchLayout->addWidget(searchBox_);
+    searchContainer->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    searchContainer->hide();
 
-    insertSpacer(before);
-    ui_->toolbar->insertWidget(before, searchBox_);
-    insertSpacer(before);
+    ui_->toolbar->insertWidget(ui_->actionSettings, [this]() {
+      auto spacer = new QWidget(this);
+      spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+      return spacer;
+    }());
+
+    // Typing filters the list. Pressing Enter looks up anime that aren't on it.
+    connect(searchBox_, &QLineEdit::returnPressed, this, [this] {
+      const auto page = static_cast<MainWindowPage>(ui_->stackedWidget->currentIndex());
+      const auto text = searchBox_->text().trimmed();
+      if (page == MainWindowPage::List && !text.isEmpty()) listWidget_->searchOnline(text);
+      if (page == MainWindowPage::Search) searchWidget_->performSearch();
+    });
+
+    auto* escape = new QShortcut(Qt::Key_Escape, searchBox_);
+    escape->setContext(Qt::WidgetShortcut);
+    connect(escape, &QShortcut::activated, this, [this] {
+      searchBox_->clearFocus();
+      // Hand the keyboard to the list, so that up and down work right away.
+      for (auto* view : ui_->stackedWidget->currentWidget()->findChildren<QAbstractItemView*>()) {
+        if (!view->isVisible()) continue;
+        view->setFocus(Qt::OtherFocusReason);
+        break;
+      }
+    });
+
+    const auto* find = new QShortcut(QKeySequence::Find, this);
+    connect(find, &QShortcut::activated, this, [this] {
+      const auto page = static_cast<MainWindowPage>(ui_->stackedWidget->currentIndex());
+      if (page != MainWindowPage::List && page != MainWindowPage::Search &&
+          page != MainWindowPage::Torrents) {
+        navigateTo(MainWindowPage::List);
+      }
+      searchBox_->setFocus(Qt::ShortcutFocusReason);
+      searchBox_->selectAll();
+    });
+  }
+}
+
+void MainWindow::searchAnime(const QString& title) {
+  navigateTo(MainWindowPage::Search);
+  searchWidget_->clearFilters();
+  searchBox_->setText(title);
+  searchWidget_->performSearch();
+}
+
+void MainWindow::placeSearchBox(MainWindowPage page) {
+  // Each tab starts with an empty search box.
+  const int previous = searchBox_->property("page").isValid() ? searchBox_->property("page").toInt()
+                                                              : static_cast<int>(page);
+  if (previous != static_cast<int>(page)) searchBox_->clear();
+  searchBox_->setProperty("page", static_cast<int>(page));
+
+  switch (page) {
+    case MainWindowPage::List:
+      listWidget_->adoptToolbarWidget(searchBox_->parentWidget(), 1);  // after the tabs
+      searchBox_->setPlaceholderText(tr("Search, Enter for new"));
+      break;
+    case MainWindowPage::Search:
+      searchWidget_->adoptToolbarWidget(searchBox_->parentWidget(), 1);  // after the filters
+      searchBox_->setPlaceholderText(tr("Search all anime"));
+      if (previous != static_cast<int>(page)) searchWidget_->enterPage();
+      break;
+    case MainWindowPage::Torrents:
+      torrentsWidget_->adoptToolbarWidget(searchBox_->parentWidget(), 1);  // after the status
+      searchBox_->setPlaceholderText(tr("Search torrents"));
+      break;
+    default:
+      break;
   }
 }
 
@@ -592,6 +665,54 @@ void MainWindow::initTrayIcon() {
                                        .arg(state.previousEpisode));
           });
 
+  connect(track::updateSession(), &track::UpdateSession::closedUnconfirmed, this,
+          [](const track::UpdateState& state) {
+            const auto* item = anime::db()->item(state.animeId);
+            if (!item) return;
+
+            const auto title = QString::fromStdString(anime::preferredTitle(*item));
+            const auto text =
+                state.reason == track::UpdateDecision::Reason::SkipsAhead
+                    ? tr("%1: episode %2 is ahead of your progress (%3). Update anyway?")
+                          .arg(title)
+                          .arg(state.episode)
+                          .arg(state.previousEpisode)
+                    : tr("%1: do you want to update your list to episode %2?")
+                          .arg(title)
+                          .arg(state.episode);
+
+            // No parent, so that it's shown even while the main window is in the tray.
+            auto* box = new QMessageBox{QMessageBox::Question, tr("Confirm list update"), text,
+                                        QMessageBox::Yes | QMessageBox::No};
+            box->setTextFormat(Qt::PlainText);
+            box->setAttribute(Qt::WA_DeleteOnClose);
+            box->setAttribute(Qt::WA_QuitOnClose, false);
+            box->setWindowFlag(Qt::WindowStaysOnTopHint);
+
+            connect(box, &QMessageBox::finished, box, [state](const int result) {
+              const auto& current = track::updateSession()->state();
+              if (result == QMessageBox::Yes) {
+                track::updateSession()->confirm(state);
+              } else if (current.animeId == state.animeId && current.episode == state.episode) {
+                track::updateSession()->cancel();
+              }
+            });
+
+            // No need to ask anymore once the episode is marked as watched some other way.
+            connect(track::updateSession(), &track::UpdateSession::stateChanged, box,
+                    [box, state](const track::UpdateState& current) {
+                      if (current.phase != track::UpdateState::Phase::Committed) return;
+                      if (current.animeId != state.animeId || current.episode < state.episode)
+                        return;
+                      box->disconnect();
+                      box->deleteLater();
+                    });
+
+            box->show();
+            box->raise();
+            box->activateWindow();
+          });
+
   connect(track::media::detection(), &track::media::Detection::currentEpisodeChanged, this,
           [this](std::optional<track::Episode> episode) {
             if (!episode) {
@@ -601,6 +722,23 @@ void MainWindow::initTrayIcon() {
               trayIcon_->setBadge(recognized ? TrayIcon::Badge::Success : TrayIcon::Badge::Error);
             }
           });
+}
+
+void MainWindow::resizeEvent(QResizeEvent* event) {
+  QMainWindow::resizeEvent(event);
+  if (!isVisible()) return;
+
+  // Also save while running, in case the application never gets to close normally.
+  auto* timer = findChild<QTimer*>(u"saveGeometryTimer"_s, Qt::FindDirectChildrenOnly);
+  if (!timer) {
+    timer = new QTimer(this);
+    timer->setObjectName(u"saveGeometryTimer"_s);
+    timer->setSingleShot(true);
+    timer->setInterval(500);
+    connect(timer, &QTimer::timeout, this,
+            [this] { session.setMainWindowGeometry(saveGeometry()); });
+  }
+  timer->start();
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {

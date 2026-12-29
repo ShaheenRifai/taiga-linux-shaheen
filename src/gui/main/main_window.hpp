@@ -57,6 +57,9 @@ public:
   NavigationWidget* navigation() const;
   NowPlayingWidget* nowPlaying() const;
   QLineEdit* searchBox() const;
+  void placeSearchBox(MainWindowPage page);
+  // Opens the search page and looks the title up, without filters that could hide it.
+  void searchAnime(const QString& title);
   StatusBarController* statusBarController() const;
   Ui::MainWindow* ui() const;
 
@@ -83,6 +86,7 @@ private slots:
 
 protected:
   void closeEvent(QCloseEvent* event) override;
+  void resizeEvent(QResizeEvent* event) override;
 
 private:
   void initActions();

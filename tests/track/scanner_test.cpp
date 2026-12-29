@@ -79,6 +79,64 @@ private slots:
     QCOMPARE(track::findFolder(library_.path(), 2), std::nullopt);
   }
 
+  void laterSeasonsAndMovies() {
+    anime::db()->updateItem(
+        Anime{.id = 10, .episodeCount = 12, .titles = {.romaji = "Seihantai na Kimi to Boku"}});
+    anime::db()->updateItem(Anime{.id = 11,
+                                  .episodeCount = 12,
+                                  .titles = {.romaji = "Seihantai na Kimi to Boku 2nd Season"}});
+    anime::db()->updateItem(
+        Anime{.id = 12,
+              .episodeCount = 1,
+              .titles = {.romaji = "Shibou Yuugi de Meshi wo Kuu. 44: CLOUDY BEACH"}});
+
+    QTemporaryDir dir;
+    for (const auto& name : {u"[G] Seihantai na Kimi to Boku S2 - 01.mkv"_s,
+                             u"[G] Shibou Yuugi de Meshi wo Kuu - 44 - CLOUDY BEACH.mkv"_s}) {
+      QFile file{dir.filePath(name)};
+      QVERIFY(file.open(QIODevice::WriteOnly));
+    }
+
+    QVERIFY(track::findEpisode(dir.path(), 11, 1).has_value());
+    QVERIFY(!track::findEpisode(dir.path(), 10, 1).has_value());
+
+    QTemporaryDir movie;
+    QFile file{movie.filePath(
+        u"[Erai-raws] Shibou Yuugi de Meshi wo Kuu - 44-Cloudy Beach [1080p NF WEBRip HEVC AAC][MultiSub][8FE48A70].mkv"_s)};
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    QVERIFY(track::findEpisode(movie.path(), 12, 1).has_value());
+    QVERIFY(!track::findEpisode(movie.path(), 12, 2).has_value());
+  }
+
+  void audioTagInName() {
+    anime::db()->updateItem(
+        Anime{.id = 20, .episodeCount = 47, .titles = {.romaji = "Patlabor ON TELEVISION"}});
+
+    QTemporaryDir dir;
+    QFile file{dir.filePath(
+        u"Patlabor ON TELEVISION - 01 (BDRip 1440x1080p x265 HEVC FLACx2 2.0x2)(Dual Audio)[sxales].mkv"_s)};
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    QVERIFY(track::findEpisode(dir.path(), 20, 1).has_value());
+    QVERIFY(!track::findEpisode(dir.path(), 20, 2).has_value());
+  }
+
+  void shortNameWithSeason() {
+    anime::db()->updateItem(Anime{
+        .id = 30,
+        .episodeCount = 25,
+        .titles = {.romaji = "Re:Zero kara Hajimeru Isekai Seikatsu", .synonyms = {"ReZero"}}});
+    anime::db()->updateItem(
+        Anime{.id = 31,
+              .episodeCount = 19,
+              .titles = {.romaji = "Re:Zero kara Hajimeru Isekai Seikatsu 4th Season"}});
+
+    QTemporaryDir dir;
+    QFile file{dir.filePath(u"[G] Re Zero S04E06 [1080p].mkv"_s)};
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    QVERIFY(track::findEpisode(dir.path(), 31, 6).has_value());
+    QVERIFY(!track::findEpisode(dir.path(), 30, 6).has_value());
+  }
+
   void isInsideLibraryFolders_data() {
     QTest::addColumn<QString>("path");
     QTest::addColumn<bool>("inside");

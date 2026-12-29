@@ -18,11 +18,17 @@
 
 #include "list_widget.hpp"
 
+#include <QAbstractItemView>
 #include <QActionGroup>
 #include <QDateTime>
+#include <QDropEvent>
 #include <QFileDialog>
+#include <QLineEdit>
 #include <QListView>
 #include <QMenu>
+#include <QMimeData>
+#include <QShortcut>
+#include <QTabBar>
 #include <QToolBar>
 #include <QToolButton>
 #include <format>
@@ -38,8 +44,18 @@
 #include "gui/models/anime_list_model.hpp"
 #include "gui/models/anime_list_proxy_model.hpp"
 #include "gui/settings/settings.hpp"
+#include "gui/utils/format.hpp"
 #include "gui/utils/session.hpp"
 #include "gui/utils/theme.hpp"
+#include "media/anime_db.hpp"
+#include "media/anime_list.hpp"
+#include "media/anime_list_utils.hpp"
+#include "sync/anilist/anilist.hpp"
+#include "sync/kitsu/kitsu.hpp"
+#include "sync/list_updates.hpp"
+#include "sync/myanimelist/myanimelist.hpp"
+#include "sync/queue.hpp"
+#include "sync/service.hpp"
 #include "taiga/settings_store.hpp"
 
 namespace gui {
@@ -71,13 +87,7 @@ ListWidget::ListWidget(QWidget* parent)
   connect(viewMenu_, &QMenu::aboutToShow, this, &ListWidget::initViewMenu);
   connect(moreMenu_, &QMenu::aboutToShow, this, &ListWidget::initMoreMenu);
 
-  connect(mainWindow()->navigation(), &NavigationWidget::currentListStatusChanged, this,
-          [this](anime::list::Status status) {
-            proxyModel_->setListStatusFilter({
-                .status = static_cast<int>(status),
-                .anyStatus = !static_cast<int>(status),
-            });
-          });
+  initTabs();
 }
 
 ListViewMode ListWidget::viewMode() const {
@@ -97,6 +107,9 @@ void ListWidget::setViewMode(ListViewMode mode) {
   };
 
   viewMode_ = mode;
+  for (auto* shortcut : tabShortcuts_) {
+    shortcut->setEnabled(mode == ListViewMode::List);
+  }
 
   switch (mode) {
     case ListViewMode::List:
@@ -119,6 +132,118 @@ void ListWidget::saveState() {
   session.setAnimeListSecondarySortColumn(proxyModel_->secondarySortColumn());
   session.setAnimeListSecondarySortOrder(proxyModel_->secondarySortOrder());
   session.setAnimeListViewMode(viewMode_);
+}
+
+void ListWidget::initTabs() {
+  tabs_ = new QTabBar(this);
+  tabs_->setDocumentMode(true);
+  tabs_->setDrawBase(false);
+  tabs_->setExpanding(false);
+  tabs_->setUsesScrollButtons(true);
+  tabs_->setAcceptDrops(true);
+  tabs_->installEventFilter(this);
+
+  // The first tab shows every status.
+  tabs_->setTabData(tabs_->addTab(tr("All")), 0);
+  for (const auto status : anime::list::kStatuses) {
+    tabs_->setTabData(tabs_->addTab(formatListStatus(status)), static_cast<int>(status));
+  }
+  toolbarLayout_->insertWidget(0, tabs_);
+
+  connect(tabs_, &QTabBar::currentChanged, this, [this] { applyTab(); });
+  connect(tabs_, &QTabBar::tabBarClicked, this, [this] { applyTab(); });
+  connect(mainWindow()->searchBox(), &QLineEdit::textChanged, this, [this] {
+    if (searchingOnline_) applyTab();
+  });
+
+  // Left and right move between tabs, unless a text field or the cards are using them.
+  for (const auto& [key, step] : {std::pair{Qt::Key_Left, -1}, std::pair{Qt::Key_Right, 1}}) {
+    auto* shortcut = new QShortcut(key, this);
+    shortcut->setEnabled(viewMode_ == ListViewMode::List);
+    connect(shortcut, &QShortcut::activated, this, [this, step] { stepTab(step); });
+    tabShortcuts_.append(shortcut);
+  }
+  connect(mainWindow()->navigation(), &NavigationWidget::currentListStatusChanged, this,
+          [this](anime::list::Status status) {
+            for (int i = 0; i < tabs_->count(); ++i) {
+              if (tabs_->tabData(i).toInt() == static_cast<int>(status)) tabs_->setCurrentIndex(i);
+            }
+          });
+
+  connect(sync::queue(), &sync::Queue::changed, this, &ListWidget::refreshTabs);
+  for (const auto* service : std::initializer_list<sync::Service*>{
+           sync::anilist::Service::instance(), sync::kitsu::Service::instance(),
+           sync::myanimelist::Service::instance()}) {
+    connect(service, &sync::Service::listEntriesFetched, this, &ListWidget::refreshTabs);
+  }
+  refreshTabs();
+}
+
+void ListWidget::applyTab() {
+  searchingOnline_ = false;
+  const int status = tabs_->tabData(tabs_->currentIndex()).toInt();
+  proxyModel_->setListStatusFilter({.status = status, .anyStatus = !status});
+}
+
+void ListWidget::stepTab(int step) {
+  tabs_->setCurrentIndex(std::clamp(tabs_->currentIndex() + step, 0, tabs_->count() - 1));
+
+  // Give the list the keyboard, so that up and down move through its rows.
+  for (auto* view : findChildren<QAbstractItemView*>()) {
+    if (!view->isVisible()) continue;
+    view->setFocus(Qt::ShortcutFocusReason);
+    break;
+  }
+}
+
+void ListWidget::searchOnline(const QString& text) {
+  searchingOnline_ = true;
+  proxyModel_->setListStatusFilter(
+      {.status = static_cast<int>(anime::list::Status::NotInList), .anyStatus = false});
+  sync::search({.text = text});
+}
+
+void ListWidget::refreshTabs() {
+  QMap<int, int> counts;
+  for (const auto& entry : anime::db()->entries()) {
+    counts[static_cast<int>(entry.status)] += 1;
+  }
+  for (int i = 1; i < tabs_->count(); ++i) {
+    const int status = tabs_->tabData(i).toInt();
+    tabs_->setTabText(i,
+                      u"%1 (%2)"_s.arg(formatListStatus(static_cast<anime::list::Status>(status)))
+                          .arg(counts[status]));
+  }
+}
+
+// Anime can be dragged onto a tab to change its status.
+bool ListWidget::eventFilter(QObject* watched, QEvent* event) {
+  const auto type = event->type();
+  if (watched != tabs_ ||
+      (type != QEvent::DragEnter && type != QEvent::DragMove && type != QEvent::Drop)) {
+    return PageWidget::eventFilter(watched, event);
+  }
+
+  auto* drop = static_cast<QDropEvent*>(event);
+  const auto ids = animeIdsFromMimeData(drop->mimeData());
+  const int index = tabs_->tabAt(drop->position().toPoint());
+  const int status = index < 0 ? 0 : tabs_->tabData(index).toInt();
+
+  if (ids.isEmpty() || (type != QEvent::DragEnter && !status)) {
+    drop->ignore();
+    return true;
+  }
+
+  if (type == QEvent::Drop) {
+    for (const int id : ids) {
+      const auto* entry = anime::db()->entry(id);
+      auto updated = anime::list::isInList(entry) ? *entry : ListEntry{.animeId = id};
+      updated.status = static_cast<anime::list::Status>(status);
+      sync::saveEntry(updated);
+    }
+  }
+  drop->acceptProposedAction();
+  return true;
 }
 
 void ListWidget::initToolbar() {

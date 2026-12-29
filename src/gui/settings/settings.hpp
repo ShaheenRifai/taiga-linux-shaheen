@@ -27,6 +27,7 @@
 namespace gui::settings {
 
 inline constexpr QLatin1StringView kCloseToTray{"app.closeToTray"};
+inline constexpr QLatin1StringView kRememberSizes{"app.rememberSizes"};
 inline constexpr QLatin1StringView kColorScheme{"app.colorScheme"};
 inline constexpr QLatin1StringView kExternalLinks{"app.externalLinks"};
 inline constexpr QLatin1StringView kHideNsfw{"app.hideNsfw"};
@@ -54,6 +55,7 @@ enum class ListAction {
 };
 
 bool closeToTray();
+bool rememberSizes();
 Qt::ColorScheme colorScheme();
 std::vector<std::string> externalLinks();  // in "Name|URL" format, or "-" for a separator
 bool hideNsfw();
@@ -69,6 +71,7 @@ bool startInTray();
 std::string style();
 
 void setCloseToTray(bool enabled);
+void setRememberSizes(bool enabled);
 void setColorScheme(Qt::ColorScheme scheme);
 void setExternalLinks(const std::vector<std::string>& links);
 void setHideNsfw(bool enabled);

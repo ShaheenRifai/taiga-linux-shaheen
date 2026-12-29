@@ -37,6 +37,7 @@ public:
   int animeListSecondarySortColumn() const;
   Qt::SortOrder animeListSecondarySortOrder() const;
   gui::ListViewMode animeListViewMode() const;
+  QByteArray listHeaderState(const QString& name) const;
   QByteArray mainWindowGeometry() const;
   bool mainWindowSidebarHidden() const;
   bool mainWindowTrayNoticeShown() const;
@@ -54,6 +55,7 @@ public:
   void setAnimeListSecondarySortColumn(const int column) const;
   void setAnimeListSecondarySortOrder(const Qt::SortOrder order) const;
   void setAnimeListViewMode(const gui::ListViewMode mode) const;
+  void setListHeaderState(const QString& name, const QByteArray& state) const;
   void setMainWindowGeometry(const QByteArray& geometry) const;
   void setMainWindowSidebarHidden(const bool hidden) const;
   void setMainWindowTrayNoticeShown(const bool shown) const;

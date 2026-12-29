@@ -20,6 +20,7 @@
 
 #include <QHeaderView>
 #include <QKeyEvent>
+#include <QTimer>
 
 #include "gui/common/anime_list_item_delegate.hpp"
 #include "gui/common/anime_list_view_base.hpp"
@@ -27,6 +28,9 @@
 #include "gui/models/anime_list_model.hpp"
 #include "gui/models/anime_list_proxy_model.hpp"
 #include "gui/utils/painters.hpp"
+#include "gui/utils/session.hpp"
+
+using namespace Qt::StringLiterals;
 
 namespace gui {
 
@@ -70,6 +74,21 @@ ListView::ListView(QWidget* parent, AnimeListModel* model, AnimeListProxyModel* 
   header()->resizeSection(AnimeListModel::ColumnAverage, 85);
   header()->resizeSection(AnimeListModel::ColumnType, 75);
   header()->resizeSection(AnimeListModel::ColumnLastUpdated, 110);
+
+  // Column widths, order and visibility, as last left.
+  const auto name = context == AnimeListContext::Search ? u"searchList"_s : u"animeList"_s;
+  if (const auto state = session.listHeaderState(name); !state.isEmpty()) {
+    header()->restoreState(state);
+  }
+
+  // Saved shortly after a change, not on every pixel of a drag.
+  auto* saveTimer = new QTimer(this);
+  saveTimer->setSingleShot(true);
+  saveTimer->setInterval(500);
+  connect(saveTimer, &QTimer::timeout, this,
+          [this, name] { session.setListHeaderState(name, header()->saveState()); });
+  connect(header(), &QHeaderView::sectionResized, saveTimer, qOverload<>(&QTimer::start));
+  connect(header(), &QHeaderView::sectionMoved, saveTimer, qOverload<>(&QTimer::start));
 
   // `sortByColumn` needs to be called before `setSortingEnabled`.
   // Otherwise the sort column is set to `0`.

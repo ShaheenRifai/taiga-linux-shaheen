@@ -201,8 +201,25 @@ void AnimeListProxyModel::sort(int column, Qt::SortOrder order) {
   QSortFilterProxyModel::sort(column, order);
 }
 
+void AnimeListProxyModel::setUnknownTypeLast(const bool enabled) {
+  unknownTypeLast_ = enabled;
+  invalidate();
+}
+
 bool AnimeListProxyModel::lessThan(const QModelIndex& lhs, const QModelIndex& rhs) const {
   const int primaryColumn = lhs.column();
+
+  if (unknownTypeLast_ && primaryColumn == AnimeListModel::ColumnType) {
+    const auto isUnknown = [](const QModelIndex& index) {
+      const auto* item = getAnime(index);
+      return item && item->type == anime::Type::Unknown;
+    };
+    const bool lhsUnknown = isUnknown(lhs);
+    const bool rhsUnknown = isUnknown(rhs);
+    if (lhsUnknown != rhsUnknown) {
+      return sortOrder() == Qt::AscendingOrder ? rhsUnknown : lhsUnknown;
+    }
+  }
 
   if (newEpisodesOnTop_) {
     const auto hasNewEpisode = [](const QModelIndex& index) {

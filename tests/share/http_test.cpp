@@ -219,7 +219,7 @@ private slots:
   }
 
   void updated() {
-    emit track::updateSession() -> stateChanged({
+    emit track::updateSession() -> listUpdated({
         .phase = track::UpdateState::Phase::Committed,
         .animeId = kAnimeId,
         .episode = 3,
@@ -229,16 +229,6 @@ private slots:
     const auto& body = server_.requests[0].body;
     QCOMPARE(body["event"].toString(), u"updated"_s);
     QCOMPARE(body["episode"]["number"].toInt(), 3);
-  }
-
-  void otherUpdateStatesAreNotSent() {
-    emit track::updateSession() -> stateChanged({
-        .phase = track::UpdateState::Phase::Countdown,
-        .animeId = kAnimeId,
-        .episode = 3,
-    });
-    QTest::qWait(100);
-    QVERIFY(server_.requests.isEmpty());
   }
 
   void unshareableAnimeIsNotSent() {

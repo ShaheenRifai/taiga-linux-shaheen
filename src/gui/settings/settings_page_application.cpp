@@ -62,6 +62,10 @@ SettingsPageApplication::SettingsPageApplication(Ui::SettingsDialog* ui, QDialog
     ui_->titleLanguageHintLabel->setText(tr("e.g. %1").arg(titleExamples(language)));
   });
 
+  rememberSizesCheckBox_ =
+      new QCheckBox(tr("Remember window size and column widths"), ui_->behaviorGroupBox);
+  ui_->behaviorGroupBox->layout()->addWidget(rememberSizesCheckBox_);
+
   // Before the spacer
   auto* pageLayout = static_cast<QVBoxLayout*>(ui_->applicationPage->layout());
   {
@@ -111,13 +115,17 @@ void SettingsPageApplication::load() {
   ui_->hideNsfwCheckBox->setChecked(gui::settings::hideNsfw());
   autostartCheckBox_->setChecked(isAutostartEnabled());
   syncOnStartupCheckBox_->setChecked(sync::settings::onStartup());
+  rememberSizesCheckBox_->setChecked(gui::settings::rememberSizes());
   externalLinksEdit_->setPlainText(toStringList(gui::settings::externalLinks()).join(u'\n'));
   {
     ui_->closeToTrayCheckBox->setChecked(gui::settings::closeToTray());
     ui_->startInTrayCheckBox->setChecked(gui::settings::startInTray());
     if (!QSystemTrayIcon::isSystemTrayAvailable()) {
-      ui_->behaviorGroupBox->setDisabled(true);
-      ui_->behaviorGroupBox->setToolTip(tr("The system tray is not available."));
+      // Only the tray options depend on the tray.
+      for (auto* checkBox : {ui_->closeToTrayCheckBox, ui_->startInTrayCheckBox}) {
+        checkBox->setDisabled(true);
+        checkBox->setToolTip(tr("The system tray is not available."));
+      }
     }
   }
 }
@@ -142,6 +150,7 @@ void SettingsPageApplication::apply() const {
   }
   if (links != gui::settings::externalLinks()) gui::settings::setExternalLinks(links);
 
+  gui::settings::setRememberSizes(rememberSizesCheckBox_->isChecked());
   gui::settings::setCloseToTray(ui_->closeToTrayCheckBox->isChecked());
   gui::settings::setStartInTray(ui_->startInTrayCheckBox->isChecked());
 }

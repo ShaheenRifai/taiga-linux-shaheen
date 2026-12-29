@@ -19,6 +19,7 @@
 #include "recognition.hpp"
 
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <anitomy.hpp>
 #include <format>
 #include <optional>
@@ -126,7 +127,11 @@ std::optional<int> identifySeason(Episode& episode, const std::string& title,
 Episode parse(std::string_view input, const anitomy::Options options) {
   Episode episode;
 
-  auto elements = anitomy::parse(input, options);
+  // An audio tag such as "2.0x2" would otherwise be read as season 2.0, episode 2.
+  static const QRegularExpression audioTag{u"\\b[1-7]\\.[01]x\\d\\b"_s};
+  const auto cleaned = QString::fromUtf8(input.data(), input.size()).remove(audioTag).toStdString();
+
+  auto elements = anitomy::parse(cleaned, options);
   episode.setElements(elements);
   moveFractionalEpisodeToTitle(episode);
 
@@ -160,6 +165,19 @@ int identify(Episode& episode) {
   const auto title = episode.element(anitomy::ElementKind::Title);
   const auto matches = cache()->find(normalize(title));
   const auto suffix = seasonSuffix(episode);
+
+  // A movie such as "Title - 44-Subtitle" is split into a title, an episode number and an episode
+  // title, so check whether all three together are a known title.
+  const std::string number{episode.element(anitomy::ElementKind::Episode)};
+  const std::string episodeTitle{episode.element(anitomy::ElementKind::EpisodeTitle)};
+  if (!number.empty() && !episodeTitle.empty()) {
+    const auto full = std::format("{} {} {}", std::string{title}, number, episodeTitle);
+    for (const auto& match : cache()->find(normalize(full))) {
+      if (!anime::db()->item(match.id)) continue;
+      episode.removeElements(anitomy::ElementKind::Episode);
+      return match.id;
+    }
+  }
 
   if (!suffix.empty()) {
     if (const auto id = identifySeason(episode, title, suffix, matches)) return *id;
