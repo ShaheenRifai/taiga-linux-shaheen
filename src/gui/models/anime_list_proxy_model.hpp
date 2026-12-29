@@ -57,6 +57,8 @@ public:
   void setNsfwHidden(bool hidden);
   // Shows anime whose next episode is available before others, regardless of the sort order
   void setNewEpisodesOnTop(bool enabled);
+  // When sorting by type, shows unknown types after all others, in either direction
+  void setUnknownTypeLast(bool enabled);
 
   int secondarySortColumn() const;
   Qt::SortOrder secondarySortOrder() const;
@@ -73,6 +75,7 @@ private:
 
   AnimeListProxyModelFilter filter_;
   bool newEpisodesOnTop_ = false;
+  bool unknownTypeLast_ = false;
   bool nsfwHidden_ = false;
   int secondarySortColumn_ = -1;
   Qt::SortOrder secondarySortOrder_ = Qt::AscendingOrder;

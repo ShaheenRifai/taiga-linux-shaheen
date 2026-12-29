@@ -23,6 +23,7 @@
 #include <QJsonObject>
 
 #include "base/string.hpp"
+#include "gui/settings/settings.hpp"
 #include "gui/common/anime_list_view_base.hpp"
 #include "gui/models/anime_list_model.hpp"
 #include "gui/models/anime_list_proxy_model.hpp"
@@ -59,7 +60,14 @@ gui::ListViewMode Session::animeListViewMode() const {
       .value<gui::ListViewMode>();
 }
 
+QByteArray Session::listHeaderState(const QString& name) const {
+  if (!gui::settings::rememberSizes()) return {};
+  const auto key = name + u".headerState";
+  return QByteArray::fromBase64(value(key, QByteArray{}).toByteArray());
+}
+
 QByteArray Session::mainWindowGeometry() const {
+  if (!gui::settings::rememberSizes()) return {};
   return QByteArray::fromBase64(value("mainWindow.geometry", QByteArray{}).toByteArray());
 }
 
@@ -151,7 +159,14 @@ void Session::setAnimeListViewMode(const gui::ListViewMode mode) const {
   setValue("animeList.viewMode", static_cast<int>(mode));
 }
 
+void Session::setListHeaderState(const QString& name, const QByteArray& state) const {
+  if (!gui::settings::rememberSizes()) return;
+  const auto key = name + u".headerState";
+  setValue(key, state.toBase64().toStdString());
+}
+
 void Session::setMainWindowGeometry(const QByteArray& geometry) const {
+  if (!gui::settings::rememberSizes()) return;
   setValue("mainWindow.geometry", geometry.toBase64().toStdString());
 }
 

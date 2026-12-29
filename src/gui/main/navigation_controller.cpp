@@ -61,16 +61,16 @@ void NavigationController::navigateTo(MainWindowPage page, bool addToHistory) {
 }
 
 void NavigationController::navigateToListStatus(anime::list::Status status) {
-  const auto navigation = mainWindow_->navigation();
-  if (const auto item = navigation->findListStatusItem(status)) {
-    navigation->setCurrentItem(item);
-  }
+  navigateTo(MainWindowPage::List);
+  // The list page shows the statuses as tabs.
+  emit mainWindow_->navigation()->currentListStatusChanged(status);
 }
 
 void NavigationController::applyPage(MainWindowPage page, bool addToHistory) {
   mainWindow_->initPage(page);
   mainWindow_->statusBarController()->clearMessage(StatusBarController::Source::Selection);
   mainWindow_->ui()->stackedWidget->setCurrentIndex(static_cast<int>(page));
+  mainWindow_->placeSearchBox(page);
 
   if (addToHistory) recordPageHistory(page);
 }

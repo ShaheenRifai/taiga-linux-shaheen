@@ -39,6 +39,7 @@ private:
   QCheckBox* autostartCheckBox_ = nullptr;
   QCheckBox* syncOnStartupCheckBox_ = nullptr;
   QPlainTextEdit* externalLinksEdit_ = nullptr;
+  QCheckBox* rememberSizesCheckBox_ = nullptr;
 };
 
 }  // namespace gui

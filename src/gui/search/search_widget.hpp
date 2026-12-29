@@ -43,15 +43,22 @@ public:
   SearchWidget(QWidget* parent);
 
   void saveState();
+  void performSearch();
+  void clearFilters();
+
+protected:
+  void showEvent(QShowEvent* event) override;
 
 private:
+  void applyDefaultSeason();
+  bool hasShown_ = false;
+
   void initSortMenu();
   void initViewMenu();
   void initMoreMenu();
   void setViewMode(ListViewMode mode);
 
   sync::SearchParams currentSearchParams() const;
-  void performSearch();
 
   AnimeListModel* model_ = nullptr;
   AnimeListProxyModel* proxyModel_ = nullptr;

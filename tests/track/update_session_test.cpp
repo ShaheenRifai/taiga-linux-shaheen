@@ -226,6 +226,40 @@ private slots:
     QCOMPARE(watchedEpisodes(), 3);
   }
 
+  void asksAgainOnClose() {
+    track::settings::setUpdateAskToConfirm(true);
+    const QSignalSpy spy{session_.get(), &track::UpdateSession::closedUnconfirmed};
+    play(makeEpisode("3"));
+    QTRY_COMPARE(session_->state().phase, Phase::Confirming);
+
+    play(std::nullopt);
+    QCOMPARE(spy.count(), 1);
+    session_->accept();
+    QCOMPARE(watchedEpisodes(), 3);
+  }
+
+  void playlistAsksForPreviousEpisode() {
+    track::settings::setUpdateAskToConfirm(true);
+    const QSignalSpy spy{session_.get(), &track::UpdateSession::closedUnconfirmed};
+    play(makeEpisode("3"));
+    QTRY_COMPARE(session_->state().phase, Phase::Confirming);
+    const auto question = session_->state();
+
+    play(makeEpisode("4"));
+    QCOMPARE(spy.count(), 1);
+    session_->confirm(question);
+    QCOMPARE(watchedEpisodes(), 3);
+  }
+
+  void playlistUpdatesOnPlayerClose() {
+    track::settings::setUpdateTrigger(track::UpdateTrigger::OnPlayerClose);
+    play(makeEpisode("3"));
+    QTRY_COMPARE(session_->state().phase, Phase::WaitingForClose);
+
+    play(makeEpisode("4"));
+    QCOMPARE(watchedEpisodes(), 3);
+  }
+
   void waitsForPlayerClose() {
     track::settings::setUpdateTrigger(track::UpdateTrigger::OnPlayerClose);
     play(makeEpisode("3"));

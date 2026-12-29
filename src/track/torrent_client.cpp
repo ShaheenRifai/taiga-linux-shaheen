@@ -30,6 +30,8 @@
 #include "media/anime_db.hpp"
 #include "media/anime_settings.hpp"
 #include "media/anime_utils.hpp"
+#include "track/library.hpp"
+#include "track/scanner.hpp"
 #include "track/settings.hpp"
 #include "track/torrent.hpp"
 
@@ -70,6 +72,21 @@ QString downloadFolder(const Torrent& torrent) {
     if (const auto* animeSettings = anime::db()->settings(id)) {
       const auto folder = QString::fromStdString(animeSettings->folder);
       if (!folder.isEmpty() && QFileInfo{folder}.isDir()) return folder;
+    }
+
+    // Otherwise, look for the series in the library folders.
+    if (id > 0) {
+      const auto roots = settings::libraryFolders();
+      for (const auto& path : library()->episodes(id)) {
+        const auto folder = QFileInfo{path}.path();
+        const bool isRoot = std::ranges::any_of(roots, [&folder](const std::string& root) {
+          return QDir{QString::fromStdString(root)} == QDir{folder};
+        });
+        if (!isRoot && QFileInfo{folder}.isDir()) return folder;
+      }
+      for (const auto& root : roots) {
+        if (const auto found = findFolder(QString::fromStdString(root), id)) return *found;
+      }
     }
   }
 

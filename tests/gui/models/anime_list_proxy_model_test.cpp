@@ -209,6 +209,26 @@ private slots:
     QVERIFY(!titles().contains(u"Sousou no Frieren"_s));
   }
 
+  // Kept last: it adds an entry to the shared database.
+  void unknownTypeLastWhenSortingByType() {
+    anime::db()->updateItem(Anime{.id = 99, .titles = {.romaji = "AAA Unknown"}});
+    gui::AnimeListModel model{nullptr};
+    gui::AnimeListProxyModel proxy{nullptr};
+    proxy.setSourceModel(&model);
+    proxy.setUnknownTypeLast(true);
+
+    const auto at = [&proxy](int row) {
+      return proxy.index(row, AnimeListModel::ColumnTitle).data().toString();
+    };
+    for (const auto order : {Qt::AscendingOrder, Qt::DescendingOrder}) {
+      proxy.sort(AnimeListModel::ColumnType, order);
+      QCOMPARE(at(proxy.rowCount() - 1), u"AAA Unknown"_s);
+    }
+    // Other sort methods are not affected.
+    proxy.sort(AnimeListModel::ColumnTitle, Qt::AscendingOrder);
+    QCOMPARE(at(0), u"AAA Unknown"_s);
+  }
+
 private:
   QStringList titles() const {
     QStringList titles;

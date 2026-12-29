@@ -47,13 +47,19 @@ public:
   void accept();
   void cancel();
 
+  // Accepts the update of an earlier question, even if something else is playing by now.
+  void confirm(const UpdateState& question);
+
 signals:
   void stateChanged(const track::UpdateState& state);
   void confirmationRequested(const track::UpdateState& state);
+  // Media was closed while the update still needs the user's agreement.
+  void closedUnconfirmed(const track::UpdateState& state);
 
 private:
   void onEpisodeChanged(std::optional<Episode> episode);
   void onMediaClosed();
+  void finishMedia();
   void tick();
 
   void evaluate();
@@ -68,6 +74,7 @@ private:
   bool dismissed_ = false;
   bool committed_ = false;
   bool notified_ = false;
+  bool closed_ = false;
 
   UpdateState state_;
   QTimer* timer_;

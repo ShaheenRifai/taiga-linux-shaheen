@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include <QHBoxLayout>
 #include <QLayout>
 #include <QToolBar>
 #include <QWidget>
@@ -30,6 +31,12 @@ class PageWidget : public QWidget {
 
 public:
   PageWidget(QWidget* parent);
+
+  // Places a widget that is shared between pages, such as the search box, in the toolbar.
+  void adoptToolbarWidget(QWidget* widget, int index) {
+    toolbarLayout_->insertWidget(index, widget);
+    widget->show();
+  }
 
 protected:
   QHBoxLayout* toolbarLayout_ = nullptr;

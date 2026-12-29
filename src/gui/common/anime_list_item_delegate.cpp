@@ -18,6 +18,7 @@
 
 #include "anime_list_item_delegate.hpp"
 
+#include <QApplication>
 #include <QComboBox>
 #include <QHeaderView>
 #include <QPainter>
@@ -111,6 +112,23 @@ void ListItemDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
   }
 
   QStyledItemDelegate::paint(painter, option, index);
+}
+
+void ListItemDelegate::initStyleOption(QStyleOptionViewItem* option,
+                                       const QModelIndex& index) const {
+  QStyledItemDelegate::initStyleOption(option, index);
+  if (index.column() != AnimeListModel::ColumnTitle) return;
+
+  // Shorten long titles here: text that the style has to elide is drawn a few pixels further to
+  // the left than the other titles.
+  const auto* widget = option->widget;
+  const auto* style = widget ? widget->style() : QApplication::style();
+  const int margin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, widget) + 1;
+  const int width =
+      style->subElementRect(QStyle::SE_ItemViewItemText, option, widget).width() - 2 * margin - 2;
+  if (width > 0) {
+    option->text = option->fontMetrics.elidedText(option->text, Qt::ElideRight, width);
+  }
 }
 
 QSize ListItemDelegate::sizeHint(const QStyleOptionViewItem& option,

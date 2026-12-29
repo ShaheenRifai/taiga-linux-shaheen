@@ -55,7 +55,7 @@ const ThemeColors kDarkColors{
     .secondaryText = QColor(0xaa, 0xaa, 0xaa),
     .progress = QColor(12, 164, 12, 128),
     .episodesAired = white(0.35f),
-    .episodesAvailable = QColor(0x81, 0xc7, 0x84),  // Green 300
+    .episodesAvailable = QColor(0x0a, 0x4a, 0x0a),
     .nowPlaying = QColor(0x66, 0xbb, 0x6a, 0x30),
     .success = QColor(0x66, 0xbb, 0x6a),  // Green 400
     .warning = QColor(0xff, 0xa7, 0x26),  // Orange 400

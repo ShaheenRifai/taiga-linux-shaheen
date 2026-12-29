@@ -21,6 +21,7 @@
 #include <QGuiApplication>
 #include <QPainter>
 #include <QProxyStyle>
+#include <QStyleOptionViewItem>
 
 #include "base/string.hpp"
 #include "gui/common/episode_progress.hpp"
@@ -87,6 +88,19 @@ void paintProgressBar(QPainter* painter, const QStyleOption& option, const Anime
   styleOption.palette.setCurrentColorGroup(QPalette::ColorGroup::Active);
   styleOption.palette.setColor(QPalette::ColorRole::Highlight, theme()->colors().progress);
   styleOption.fontMetrics = option.fontMetrics;
+
+  // The background of the bar takes the shade of the other rows.
+  if (const auto* view = qstyleoption_cast<const QStyleOptionViewItem*>(&option)) {
+    const auto base = theme()->colors().background;
+    const auto shade = theme()->colors().itemAlternate;
+    const auto blend = [&](const int under, const int over) {
+      return qRound(under + (over - under) * shade.alphaF());
+    };
+    const QColor alternate{blend(base.red(), shade.red()), blend(base.green(), shade.green()),
+                           blend(base.blue(), shade.blue())};
+    const bool isAlternate = view->features & QStyleOptionViewItem::Alternate;
+    styleOption.palette.setColor(QPalette::ColorRole::Base, isAlternate ? base : alternate);
+  }
   styleOption.maximum = 100;
   styleOption.minimum = 0;
   styleOption.progress = static_cast<int>(anime::list::getProgressRatio(anime, entry) * 100);
@@ -95,7 +109,13 @@ void paintProgressBar(QPainter* painter, const QStyleOption& option, const Anime
   styleOption.textVisible = true;
 
   static const auto proxyStyle{new QProxyStyle{"fusion"}};
-  proxyStyle->drawControl(QStyle::CE_ProgressBar, &styleOption, painter);
+  proxyStyle->drawControl(QStyle::CE_ProgressBarGroove, &styleOption, painter);
+  proxyStyle->drawControl(QStyle::CE_ProgressBarContents, &styleOption, painter);
+
+  // Raise the count so that it stays clear of the lines below it.
+  auto labelOption = styleOption;
+  labelOption.rect.translate(0, -2);
+  proxyStyle->drawControl(QStyle::CE_ProgressBarLabel, &labelOption, painter);
 
   const PainterStateSaver painterStateSaver(painter);
   painter->setRenderHint(QPainter::Antialiasing, false);

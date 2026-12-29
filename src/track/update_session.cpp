@@ -111,6 +111,8 @@ void UpdateSession::onEpisodeChanged(std::optional<Episode> episode) {
   }
 
   if (!episode_ || !isSameMedia(*episode_, *episode)) {
+    // A playlist moves on without closing the player.
+    if (episode_ && !closed_) finishMedia();
     elapsed_ = std::chrono::seconds{0};
     paused_ = false;
     dismissed_ = false;
@@ -118,6 +120,7 @@ void UpdateSession::onEpisodeChanged(std::optional<Episode> episode) {
     notified_ = false;
   }
 
+  closed_ = false;
   episode_ = std::move(episode);
   outsideLibrary_ = isOutsideLibrary();
 
@@ -128,29 +131,49 @@ void UpdateSession::onEpisodeChanged(std::optional<Episode> episode) {
 
 void UpdateSession::onMediaClosed() {
   timer_->stop();
+  if (closed_) return;
 
+  finishMedia();
+  closed_ = true;
+
+  // Committed state stays in place until the next media. Unanswered questions remain too.
+  if (committed_) return;
+  if (state_.phase == UpdateState::Phase::Confirming && elapsed_ >= settings::updateDelay()) return;
+
+  reset();
+}
+
+void UpdateSession::finishMedia() {
   evaluate();
-
-  // Committed state stays in place until the next media.
   if (committed_) return;
 
   switch (state_.phase) {
     case UpdateState::Phase::WaitingForClose:
-      if (!episode_) break;
-      if (const auto* item = anime::db()->item(episode_->animeId())) {
-        commit(*item);
-        return;
-      }
+      if (const auto* item = anime::db()->item(episode_->animeId())) commit(*item);
       break;
     case UpdateState::Phase::Confirming:
-      // Keep asking, unless the media was closed too soon.
-      if (elapsed_ >= settings::updateDelay()) return;
+      // Don't ask if the media was closed too soon.
+      if (elapsed_ >= settings::updateDelay()) emit closedUnconfirmed(state_);
       break;
     default:
       break;
   }
+}
 
-  reset();
+void UpdateSession::confirm(const UpdateState& question) {
+  const auto* item = anime::db()->item(question.animeId);
+  if (!item) return;
+
+  const auto* entry = anime::db()->entry(item->id);
+  // A later episode may have been accepted first.
+  if (anime::list::isInList(entry) && question.episode <= entry->watchedEpisodes &&
+      item->episodeCount != 1) {
+    return;
+  }
+
+  sync::saveEntry(anime::list::entryWithEpisodeWatched(*item, entry, question.episode));
+
+  if (episode_ && !committed_) evaluate();
 }
 
 void UpdateSession::tick() {
@@ -240,6 +263,7 @@ void UpdateSession::commit(const Anime& item) {
 
 void UpdateSession::reset() {
   episode_.reset();
+  closed_ = false;
   dismissed_ = false;
   committed_ = false;
   setState({});

@@ -56,6 +56,10 @@ void writeAction(const QLatin1StringView key, const ListAction action) {
 
 }  // namespace
 
+bool rememberSizes() {
+  return taiga::settingsStore()->value(kRememberSizes, true).toBool();
+}
+
 bool closeToTray() {
   return taiga::settingsStore()->value(kCloseToTray, true).toBool();
 }
@@ -126,6 +130,10 @@ bool startInTray() {
 std::string style() {
   // Fusion looks the same everywhere, and is the only style that our stylesheet supports.
   return taiga::settingsStore()->value(kStyle, u"fusion"_s).toString().toStdString();
+}
+
+void setRememberSizes(const bool enabled) {
+  taiga::settingsStore()->setValue(kRememberSizes, enabled);
 }
 
 void setCloseToTray(const bool enabled) {
