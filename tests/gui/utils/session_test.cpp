@@ -18,14 +18,10 @@
 
 #include "gui/utils/session.hpp"
 
-#include <QDate>
 #include <QTest>
 
 #include "gui/common/anime_list_view_base.hpp"
 #include "gui/models/anime_list_model.hpp"
-#include "gui/models/anime_list_proxy_model.hpp"
-#include "media/anime.hpp"
-#include "media/anime_season.hpp"
 #include "utils/data_folder.hpp"
 
 using gui::AnimeListModel;
@@ -51,13 +47,6 @@ private slots:
     QCOMPARE(session.searchListViewMode(), ListViewMode::Cards);
     QVERIFY(session.mainWindowGeometry().isEmpty());
     QVERIFY(!session.mainWindowTrayNoticeShown());
-
-    const auto today = QDate::currentDate();
-    const auto filters = session.searchListFilters();
-    QCOMPARE(filters.year, today.year());
-    QCOMPARE(filters.season, static_cast<int>(anime::Season{today.toStdSysDays()}.name));
-    QCOMPARE(filters.type, static_cast<int>(anime::Type::Tv));
-    QVERIFY(!filters.status);
   }
 
   void valuesAreSaved() {
@@ -81,25 +70,6 @@ private slots:
     QCOMPARE(session.searchListViewMode(), ListViewMode::List);
     QCOMPARE(session.mainWindowGeometry(), geometry);
     QVERIFY(session.mainWindowTrayNoticeShown());
-  }
-
-  void searchFiltersAreSaved() {
-    {
-      const gui::Session session;
-      session.setSearchListFilters({
-          .year = 2009,
-          .status = static_cast<int>(anime::Status::FinishedAiring),
-          .listStatus = {.status = static_cast<int>(anime::list::Status::Watching)},
-      });
-    }
-
-    const gui::Session session;
-    const auto filters = session.searchListFilters();
-    QCOMPARE(filters.year, 2009);
-    QVERIFY(!filters.season);
-    QVERIFY(!filters.type);
-    QCOMPARE(filters.status, static_cast<int>(anime::Status::FinishedAiring));
-    QCOMPARE(filters.listStatus.status, static_cast<int>(anime::list::Status::Watching));
   }
 
 private:

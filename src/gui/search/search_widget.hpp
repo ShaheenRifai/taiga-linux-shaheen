@@ -51,7 +51,6 @@ public:
 
 private:
   void applyDefaultSeason();
-  bool hasEntered_ = false;
 
   void initSortMenu();
   void initViewMenu();

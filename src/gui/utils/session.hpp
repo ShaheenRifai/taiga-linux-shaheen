@@ -25,7 +25,6 @@
 
 namespace gui {
 enum class ListViewMode;
-struct AnimeListProxyModelFilter;
 }  // namespace gui
 
 namespace gui {
@@ -43,7 +42,6 @@ public:
   bool mainWindowTrayNoticeShown() const;
   QByteArray mediaDialogGeometry() const;
   QByteArray mediaDialogSplitterState() const;
-  gui::AnimeListProxyModelFilter searchListFilters() const;
   int searchListSortColumn() const;
   Qt::SortOrder searchListSortOrder() const;
   int searchListSecondarySortColumn() const;
@@ -61,7 +59,6 @@ public:
   void setMainWindowTrayNoticeShown(const bool shown) const;
   void setMediaDialogGeometry(const QByteArray& geometry) const;
   void setMediaDialogSplitterState(const QByteArray& state) const;
-  void setSearchListFilters(const gui::AnimeListProxyModelFilter& filters) const;
   void setSearchListSortColumn(const int column) const;
   void setSearchListSortOrder(const Qt::SortOrder order) const;
   void setSearchListSecondarySortColumn(const int column) const;

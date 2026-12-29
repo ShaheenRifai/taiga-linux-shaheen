@@ -76,7 +76,6 @@ SearchWidget::SearchWidget(QWidget* parent)
   proxyModel_->setSecondarySort(session.searchListSecondarySortColumn(),
                                 session.searchListSecondarySortOrder());
   proxyModel_->sort(session.searchListSortColumn(), session.searchListSortOrder());
-  proxyModel_->setFilters(session.searchListFilters());
   proxyModel_->setNsfwHidden(gui::settings::hideNsfw());
   proxyModel_->setUnknownTypeLast(true);
 
@@ -100,9 +99,6 @@ SearchWidget::SearchWidget(QWidget* parent)
     for (int year = QDate::currentDate().year() + 1; year >= 1940; --year) {
       comboYear_->addItem(QString::number(year), year);
     }
-    if (proxyModel_->filters().year) {
-      comboYear_->setCurrentText(QString::number(*proxyModel_->filters().year));
-    }
     connect(comboYear_, &QComboBox::currentIndexChanged, this, [this](int index) {
       proxyModel_->setYearFilter(filterValue(comboYear_, index));
       performSearch();
@@ -122,10 +118,6 @@ SearchWidget::SearchWidget(QWidget* parent)
     for (const auto season : seasons) {
       comboSeason_->addItem(formatSeasonName(season), static_cast<int>(season));
     }
-    if (proxyModel_->filters().season) {
-      comboSeason_->setCurrentText(
-          formatSeasonName(static_cast<anime::SeasonName>(*proxyModel_->filters().season)));
-    }
     connect(comboSeason_, &QComboBox::currentIndexChanged, this, [this](int index) {
       proxyModel_->setSeasonFilter(filterValue(comboSeason_, index));
       performSearch();
@@ -141,10 +133,6 @@ SearchWidget::SearchWidget(QWidget* parent)
       comboType_->addItem(formatType(type), static_cast<int>(type));
     }
     comboType_->setCurrentIndex(0);
-    if (proxyModel_->filters().type) {
-      comboType_->setCurrentText(
-          formatType(static_cast<anime::Type>(*proxyModel_->filters().type)));
-    }
     connect(comboType_, &QComboBox::currentIndexChanged, this, [this](int index) {
       proxyModel_->setTypeFilter(filterValue(comboType_, index));
       performSearch();
@@ -160,10 +148,6 @@ SearchWidget::SearchWidget(QWidget* parent)
       comboStatus_->addItem(formatStatus(status), static_cast<int>(status));
     }
     comboStatus_->setCurrentIndex(0);
-    if (proxyModel_->filters().status) {
-      comboStatus_->setCurrentText(
-          formatStatus(static_cast<anime::Status>(*proxyModel_->filters().status)));
-    }
     connect(comboStatus_, &QComboBox::currentIndexChanged, this, [this](int index) {
       proxyModel_->setStatusFilter(filterValue(comboStatus_, index));
       performSearch();
@@ -179,10 +163,6 @@ SearchWidget::SearchWidget(QWidget* parent)
       comboListStatus_->addItem(formatListStatus(status), static_cast<int>(status));
     }
     comboListStatus_->setCurrentIndex(0);
-    if (proxyModel_->filters().listStatus.status) {
-      comboListStatus_->setCurrentText(formatListStatus(
-          static_cast<anime::list::Status>(*proxyModel_->filters().listStatus.status)));
-    }
     connect(comboListStatus_, &QComboBox::currentIndexChanged, this, [this](int index) {
       proxyModel_->setListStatusFilter({
           .status = filterValue(comboListStatus_, index),
@@ -236,12 +216,7 @@ SearchWidget::SearchWidget(QWidget* parent)
 
 void SearchWidget::enterPage() {
   const auto filters = proxyModel_->filters();
-  if (!hasEntered_ || (!filters.year && !filters.season)) {
-    // On first opening, start from "All" rather than whatever was picked last time.
-    if (!hasEntered_) clearFilters();
-    hasEntered_ = true;
-    applyDefaultSeason();
-  }
+  if (!filters.year && !filters.season) applyDefaultSeason();
 }
 
 // The season that is airing, or the next one if it starts within two weeks.
@@ -278,7 +253,6 @@ void SearchWidget::clearFilters() {
 }
 
 void SearchWidget::saveState() {
-  session.setSearchListFilters(proxyModel_->filters());
   session.setSearchListSortColumn(proxyModel_->sortColumn());
   session.setSearchListSortOrder(proxyModel_->sortOrder());
   session.setSearchListSecondarySortColumn(proxyModel_->secondarySortColumn());

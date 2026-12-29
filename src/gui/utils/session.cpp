@@ -19,15 +19,11 @@
 #include "session.hpp"
 
 #include <QByteArray>
-#include <QJsonDocument>
-#include <QJsonObject>
 
 #include "base/string.hpp"
 #include "gui/common/anime_list_view_base.hpp"
 #include "gui/models/anime_list_model.hpp"
-#include "gui/models/anime_list_proxy_model.hpp"
 #include "gui/settings/settings.hpp"
-#include "media/anime_season.hpp"
 #include "taiga/path.hpp"
 
 namespace gui {
@@ -85,34 +81,6 @@ QByteArray Session::mediaDialogGeometry() const {
 
 QByteArray Session::mediaDialogSplitterState() const {
   return QByteArray::fromBase64(value("mediaDialog.splitterState", QByteArray{}).toByteArray());
-}
-
-gui::AnimeListProxyModelFilter Session::searchListFilters() const {
-  const auto json = QJsonDocument::fromJson(
-      QByteArray::fromBase64(value("searchList.filters", QByteArray{}).toByteArray()));
-
-  // clang-format off
-  if (json.isEmpty()) {
-    return gui::AnimeListProxyModelFilter{
-        .year   = QDate::currentDate().year(),
-        .season = static_cast<int>(anime::Season{QDate::currentDate().toStdSysDays()}.name),
-        .type   = static_cast<int>(anime::Type::Tv),
-    };
-  } else {
-    static const auto optionalInt = [](const QJsonValue& value) {
-      return value.isDouble() ? value.toInt() : std::optional<int>{};
-    };
-    return gui::AnimeListProxyModelFilter{
-        .year   = optionalInt(json["year"]),
-        .season = optionalInt(json["season"]),
-        .type   = optionalInt(json["type"]),
-        .status = optionalInt(json["status"]),
-        .listStatus = {
-            .status = optionalInt(json["listStatus"]),
-        },
-    };
-  }
-  // clang-format on
 }
 
 int Session::searchListSortColumn() const {
@@ -184,22 +152,6 @@ void Session::setMediaDialogGeometry(const QByteArray& geometry) const {
 
 void Session::setMediaDialogSplitterState(const QByteArray& state) const {
   setValue("mediaDialog.splitterState", state.toBase64().toStdString());
-}
-
-void Session::setSearchListFilters(const gui::AnimeListProxyModelFilter& filters) const {
-  // clang-format off
-  QJsonObject object{
-      {"year",   filters.year   ? *filters.year   : QJsonValue{}},
-      {"season", filters.season ? *filters.season : QJsonValue{}},
-      {"type",   filters.type   ? *filters.type   : QJsonValue{}},
-      {"status", filters.status ? *filters.status : QJsonValue{}},
-  };
-  // clang-format on
-  if (filters.listStatus.status) {
-    object["listStatus"] = *filters.listStatus.status;
-  }
-  setValue("searchList.filters",
-           QJsonDocument{object}.toJson(QJsonDocument::Compact).toBase64().toStdString());
 }
 
 void Session::setSearchListSortColumn(const int column) const {
