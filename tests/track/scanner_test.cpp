@@ -108,6 +108,15 @@ private slots:
     QVERIFY(!track::findEpisode(movie.path(), 12, 2).has_value());
   }
 
+  void missingNumberWithUnknownEpisodeCount() {
+    anime::db()->updateItem(Anime{.id = 40, .titles = {.romaji = "Ongoing Show"}});
+
+    const QTemporaryDir dir;
+    QFile file{dir.filePath(u"[G] Ongoing Show [1080p].mkv"_s)};
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    QVERIFY(!track::findEpisode(dir.path(), 40, 1).has_value());
+  }
+
   void audioTagInName() {
     anime::db()->updateItem(
         Anime{.id = 20, .episodeCount = 47, .titles = {.romaji = "Patlabor ON TELEVISION"}});

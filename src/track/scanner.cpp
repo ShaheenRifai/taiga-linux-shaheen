@@ -23,15 +23,22 @@
 #include <optional>
 #include <ranges>
 
+#include "media/anime.hpp"
+#include "media/anime_db.hpp"
 #include "track/episode.hpp"
 #include "track/recognition.hpp"
 #include "track/settings.hpp"
 
 namespace track {
 
-static bool containsEpisodeNumber(const Episode& episode, const int episodeNumber) {
+static bool containsEpisodeNumber(const Episode& episode, const int animeId,
+                                  const int episodeNumber) {
   const auto numbers = episode.elements(anitomy::ElementKind::Episode);
-  if (numbers.empty()) return episodeNumber == 1;  // e.g. a movie
+  if (numbers.empty()) {
+    // Movies and other single-episode anime usually don't have a number.
+    const auto* item = anime::db()->item(animeId);
+    return item && item->episodeCount == 1 && episodeNumber == 1;
+  }
 
   const auto toInt = [](const std::string& value) { return QString::fromStdString(value).toInt(); };
   const auto [low, high] = std::ranges::minmax(numbers | std::views::transform(toInt));
@@ -55,7 +62,7 @@ std::optional<QString> findEpisode(const QString& path, const int animeId,
     // Identify first: it drops the number from movie titles such as "Title - 44-Subtitle".
     if (track::recognition::identify(episode) != animeId) continue;
 
-    if (!containsEpisodeNumber(episode, episodeNumber)) continue;
+    if (!containsEpisodeNumber(episode, animeId, episodeNumber)) continue;
 
     return info.filePath();
   }
