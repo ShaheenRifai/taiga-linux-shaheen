@@ -165,7 +165,7 @@ void ListWidget::initTabs() {
           });
 
   connect(sync::queue(), &sync::Queue::changed, this, &ListWidget::refreshTabs);
-  for (auto* service : std::initializer_list<sync::Service*>{sync::anilist::Service::instance(),
+  for (const auto* service : std::initializer_list<sync::Service*>{sync::anilist::Service::instance(),
                                                              sync::kitsu::Service::instance(),
                                                              sync::myanimelist::Service::instance()}) {
     connect(service, &sync::Service::listEntriesFetched, this, &ListWidget::refreshTabs);

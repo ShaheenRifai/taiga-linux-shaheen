@@ -570,7 +570,7 @@ void MainWindow::initToolbar() {
       }
     });
 
-    auto* find = new QShortcut(QKeySequence::Find, this);
+    const auto* find = new QShortcut(QKeySequence::Find, this);
     connect(find, &QShortcut::activated, this, [this] {
       const auto page = static_cast<MainWindowPage>(ui_->stackedWidget->currentIndex());
       if (page != MainWindowPage::List && page != MainWindowPage::Search &&
@@ -670,7 +670,7 @@ void MainWindow::initTrayIcon() {
             if (!item) return;
 
             const auto title = QString::fromStdString(anime::preferredTitle(*item));
-            auto text = state.reason == track::UpdateDecision::Reason::SkipsAhead
+            const auto text = state.reason == track::UpdateDecision::Reason::SkipsAhead
                             ? tr("%1: episode %2 is ahead of your progress (%3). Update anyway?")
                                   .arg(title)
                                   .arg(state.episode)

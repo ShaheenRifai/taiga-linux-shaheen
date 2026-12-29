@@ -1,3 +1,21 @@
+/**
+ * Taiga
+ * Copyright (C) 2010-2026, Eren Okka
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
 #include "home_widget.hpp"
 
 #include <QDateTime>
@@ -142,7 +160,7 @@ void HomeWidget::refresh() {
     text += u"</ul>"_s;
   }
 
-  const auto weekAgo = QDateTime::currentSecsSinceEpoch() - 7 * 24 * 60 * 60;
+  const auto weekAgo = QDateTime::currentSecsSinceEpoch() - qint64{7} * 24 * 60 * 60;
   const auto watched = std::ranges::count_if(
       history, [weekAgo](const auto& item) { return item.time >= weekAgo; });
   text += u"<p>You've watched %1 episodes last week.</p>"_s.arg(watched);
