@@ -83,8 +83,8 @@ Webhook::Webhook(QObject* parent, const std::chrono::milliseconds playingDelay)
 void Webhook::init() {
   connect(track::media::detection(), &track::media::Detection::currentEpisodeChanged, this,
           &Webhook::onEpisodeChanged);
-  connect(track::updateSession(), &track::UpdateSession::stateChanged, this,
-          &Webhook::onUpdateStateChanged);
+  connect(track::updateSession(), &track::UpdateSession::listUpdated, this,
+          &Webhook::onListUpdated);
 
   // The anime may become shareable or not (e.g. the list entry is made private).
   const auto refreshIfCurrent = [this](const int id) {
@@ -105,8 +105,7 @@ void Webhook::onEpisodeChanged(const std::optional<track::Episode>& episode) {
   playingTimer_->start();
 }
 
-void Webhook::onUpdateStateChanged(const track::UpdateState& state) {
-  if (state.phase != track::UpdateState::Phase::Committed) return;
+void Webhook::onListUpdated(const track::UpdateState& state) {
   if (!isEnabled() || !shareableAnime(state.animeId)) return;
 
   send({

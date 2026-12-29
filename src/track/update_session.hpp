@@ -52,6 +52,8 @@ public:
 
 signals:
   void stateChanged(const track::UpdateState& state);
+  // The list was updated, either for the current media or by confirming an earlier question.
+  void listUpdated(const track::UpdateState& state);
   void confirmationRequested(const track::UpdateState& state);
   // Media was closed while the update still needs the user's agreement.
   void closedUnconfirmed(const track::UpdateState& state);

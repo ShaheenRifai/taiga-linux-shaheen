@@ -251,6 +251,41 @@ private slots:
     QCOMPARE(watchedEpisodes(), 3);
   }
 
+  void confirmingAfterCloseCommits() {
+    track::settings::setUpdateAskToConfirm(true);
+    const QSignalSpy spy{session_.get(), &track::UpdateSession::listUpdated};
+    play(makeEpisode("3"));
+    QTRY_COMPARE(session_->state().phase, Phase::Confirming);
+    const auto question = session_->state();
+
+    play(std::nullopt);
+    session_->confirm(question);
+    QCOMPARE(watchedEpisodes(), 3);
+    QCOMPARE(session_->state().phase, Phase::Committed);
+    QCOMPARE(spy.count(), 1);
+  }
+
+  void confirmingPreviousEpisodeKeepsCurrent() {
+    track::settings::setUpdateAskToConfirm(true);
+    const QSignalSpy spy{session_.get(), &track::UpdateSession::listUpdated};
+    play(makeEpisode("3"));
+    QTRY_COMPARE(session_->state().phase, Phase::Confirming);
+    const auto question = session_->state();
+
+    play(makeEpisode("4"));
+    session_->confirm(question);
+    QCOMPARE(spy.count(), 1);
+    const auto update = spy.first().first().value<track::UpdateState>();
+    QCOMPARE(update.episode, 3);
+    QCOMPARE(update.previousEpisode, 2);
+    QCOMPARE(session_->state().phase, Phase::Countdown);
+    QCOMPARE(session_->state().episode, 4);
+
+    // Confirming again changes nothing.
+    session_->confirm(question);
+    QCOMPARE(spy.count(), 1);
+  }
+
   void playlistUpdatesOnPlayerClose() {
     track::settings::setUpdateTrigger(track::UpdateTrigger::OnPlayerClose);
     play(makeEpisode("3"));

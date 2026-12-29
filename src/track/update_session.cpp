@@ -171,7 +171,22 @@ void UpdateSession::confirm(const UpdateState& question) {
     return;
   }
 
+  // The question may be about the current media, which is then done.
+  if (episode_ && !committed_ && state_.animeId == question.animeId &&
+      state_.episode == question.episode) {
+    commit(*item);
+    return;
+  }
+
+  const int previous = anime::list::isInList(entry) ? entry->watchedEpisodes : 0;
+
   sync::saveEntry(anime::list::entryWithEpisodeWatched(*item, entry, question.episode));
+  emit listUpdated({
+      .phase = UpdateState::Phase::Committed,
+      .animeId = item->id,
+      .episode = question.episode,
+      .previousEpisode = previous,
+  });
 
   if (episode_ && !committed_) evaluate();
 }
@@ -259,6 +274,7 @@ void UpdateSession::commit(const Anime& item) {
       .episode = *number,
       .previousEpisode = previous,
   });
+  emit listUpdated(state_);
 }
 
 void UpdateSession::reset() {
