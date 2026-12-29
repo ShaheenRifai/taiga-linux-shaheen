@@ -20,6 +20,7 @@
 
 #include <QMenu>
 
+class QShortcut;
 class QTabBar;
 
 #include "gui/common/anime_list_view_base.hpp"
@@ -61,6 +62,7 @@ private:
   void initMoreMenu();
 
   QTabBar* tabs_ = nullptr;
+  QList<QShortcut*> tabShortcuts_;
   bool searchingOnline_ = false;
   AnimeListModel* model_ = nullptr;
   AnimeListProxyModel* proxyModel_ = nullptr;

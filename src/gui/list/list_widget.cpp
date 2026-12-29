@@ -108,6 +108,9 @@ void ListWidget::setViewMode(ListViewMode mode) {
   };
 
   viewMode_ = mode;
+  for (auto* shortcut : tabShortcuts_) {
+    shortcut->setEnabled(mode == ListViewMode::List);
+  }
 
   switch (mode) {
     case ListViewMode::List:
@@ -154,9 +157,13 @@ void ListWidget::initTabs() {
     if (searchingOnline_) applyTab();
   });
 
-  // Left and right move between tabs, unless a text field is using them.
-  connect(new QShortcut(Qt::Key_Left, this), &QShortcut::activated, this, [this] { stepTab(-1); });
-  connect(new QShortcut(Qt::Key_Right, this), &QShortcut::activated, this, [this] { stepTab(1); });
+  // Left and right move between tabs, unless a text field or the cards are using them.
+  for (const auto& [key, step] : {std::pair{Qt::Key_Left, -1}, std::pair{Qt::Key_Right, 1}}) {
+    auto* shortcut = new QShortcut(key, this);
+    shortcut->setEnabled(viewMode_ == ListViewMode::List);
+    connect(shortcut, &QShortcut::activated, this, [this, step] { stepTab(step); });
+    tabShortcuts_.append(shortcut);
+  }
   connect(mainWindow()->navigation(), &NavigationWidget::currentListStatusChanged, this,
           [this](anime::list::Status status) {
             for (int i = 0; i < tabs_->count(); ++i) {
