@@ -605,6 +605,7 @@ void MainWindow::placeSearchBox(MainWindowPage page) {
     case MainWindowPage::Search:
       searchWidget_->adoptToolbarWidget(searchBox_->parentWidget(), 1);  // after the filters
       searchBox_->setPlaceholderText(tr("Search all anime"));
+      if (previous != static_cast<int>(page)) searchWidget_->enterPage();
       break;
     case MainWindowPage::Torrents:
       torrentsWidget_->adoptToolbarWidget(searchBox_->parentWidget(), 1);  // after the status

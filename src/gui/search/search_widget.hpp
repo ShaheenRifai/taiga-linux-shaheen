@@ -45,13 +45,13 @@ public:
   void saveState();
   void performSearch();
   void clearFilters();
-
-protected:
-  void showEvent(QShowEvent* event) override;
+  // Called when the user navigates to the page, but not when the window is shown again (e.g. from
+  // the tray), so that filters the user has cleared stay that way.
+  void enterPage();
 
 private:
   void applyDefaultSeason();
-  bool hasShown_ = false;
+  bool hasEntered_ = false;
 
   void initSortMenu();
   void initViewMenu();

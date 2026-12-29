@@ -234,14 +234,12 @@ SearchWidget::SearchWidget(QWidget* parent)
   }
 }
 
-void SearchWidget::showEvent(QShowEvent* event) {
-  PageWidget::showEvent(event);
-
+void SearchWidget::enterPage() {
   const auto filters = proxyModel_->filters();
-  if (!hasShown_ || (!filters.year && !filters.season)) {
+  if (!hasEntered_ || (!filters.year && !filters.season)) {
     // On first opening, start from "All" rather than whatever was picked last time.
-    if (!hasShown_) clearFilters();
-    hasShown_ = true;
+    if (!hasEntered_) clearFilters();
+    hasEntered_ = true;
     applyDefaultSeason();
   }
 }
