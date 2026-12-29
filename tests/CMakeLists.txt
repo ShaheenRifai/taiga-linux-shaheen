@@ -125,6 +125,7 @@ taiga_add_test(track/update_decision LIBS taiga-track)
 taiga_add_test(track/update_session LIBS taiga-track taiga-resources)
 
 if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+	taiga_add_test(gui/main/main_window LIBS taiga-test-app)
 	taiga_add_test(gui/main/orange LIBS taiga-test-app)
 	taiga_add_test(gui/platforms/autostart LIBS taiga-test-app)
 	taiga_add_test(track/media_platform_linux LIBS taiga-track)
