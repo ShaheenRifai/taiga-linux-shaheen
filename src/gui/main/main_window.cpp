@@ -29,7 +29,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
-#include <QMessageBox>
 #include <QShortcut>
 #include <QTimer>
 #include <QToolButton>
@@ -52,6 +51,7 @@
 #include "gui/main/now_playing_widget.hpp"
 #include "gui/main/status_bar.hpp"
 #include "gui/main/status_bar_controller.hpp"
+#include "gui/main/update_prompt.hpp"
 #include "gui/profile/profile_widget.hpp"
 #include "gui/search/search_widget.hpp"
 #include "gui/settings/settings.hpp"
@@ -665,53 +665,7 @@ void MainWindow::initTrayIcon() {
                                        .arg(state.previousEpisode));
           });
 
-  connect(track::updateSession(), &track::UpdateSession::closedUnconfirmed, this,
-          [](const track::UpdateState& state) {
-            const auto* item = anime::db()->item(state.animeId);
-            if (!item) return;
-
-            const auto title = QString::fromStdString(anime::preferredTitle(*item));
-            const auto text =
-                state.reason == track::UpdateDecision::Reason::SkipsAhead
-                    ? tr("%1: episode %2 is ahead of your progress (%3). Update anyway?")
-                          .arg(title)
-                          .arg(state.episode)
-                          .arg(state.previousEpisode)
-                    : tr("%1: do you want to update your list to episode %2?")
-                          .arg(title)
-                          .arg(state.episode);
-
-            // No parent, so that it's shown even while the main window is in the tray.
-            auto* box = new QMessageBox{QMessageBox::Question, tr("Confirm list update"), text,
-                                        QMessageBox::Yes | QMessageBox::No};
-            box->setTextFormat(Qt::PlainText);
-            box->setAttribute(Qt::WA_DeleteOnClose);
-            box->setAttribute(Qt::WA_QuitOnClose, false);
-            box->setWindowFlag(Qt::WindowStaysOnTopHint);
-
-            connect(box, &QMessageBox::finished, box, [state](const int result) {
-              const auto& current = track::updateSession()->state();
-              if (result == QMessageBox::Yes) {
-                track::updateSession()->confirm(state);
-              } else if (current.animeId == state.animeId && current.episode == state.episode) {
-                track::updateSession()->cancel();
-              }
-            });
-
-            // No need to ask anymore once the episode is marked as watched some other way.
-            connect(track::updateSession(), &track::UpdateSession::stateChanged, box,
-                    [box, state](const track::UpdateState& current) {
-                      if (current.phase != track::UpdateState::Phase::Committed) return;
-                      if (current.animeId != state.animeId || current.episode < state.episode)
-                        return;
-                      box->disconnect();
-                      box->deleteLater();
-                    });
-
-            box->show();
-            box->raise();
-            box->activateWindow();
-          });
+  new UpdatePrompt(this);
 
   connect(track::media::detection(), &track::media::Detection::currentEpisodeChanged, this,
           [this](std::optional<track::Episode> episode) {

@@ -59,6 +59,8 @@ target_sources(taiga-gui PRIVATE
 	main/navigation_widget.hpp
 	main/home_widget.cpp
 	main/home_widget.hpp
+	main/update_prompt.cpp
+	main/update_prompt.hpp
 	main/now_playing_widget.cpp
 	main/now_playing_widget.hpp
 	main/orange.cpp

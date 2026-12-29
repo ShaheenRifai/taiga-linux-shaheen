@@ -21,6 +21,8 @@
 #include <QComboBox>
 #include <QLineEdit>
 #include <QListView>
+#include <QMessageBox>
+#include <QPushButton>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
@@ -34,7 +36,9 @@
 #include "media/anime_db.hpp"
 #include "media/anime_list.hpp"
 #include "taiga/network.hpp"
+#include "track/media.hpp"
 #include "track/settings.hpp"
+#include "track/update_session.hpp"
 #include "utils/data_folder.hpp"
 #include "utils/fake_network.hpp"
 
@@ -101,7 +105,49 @@ private slots:
     QVERIFY(season->currentIndex() >= 0);
   }
 
+  void updateQuestionsWaitForPlaybackToEnd() {
+    const auto close = [](const int animeId, const int episode) {
+      emit track::updateSession() -> closedUnconfirmed({
+          .phase = track::UpdateState::Phase::Confirming,
+          .animeId = animeId,
+          .episode = episode,
+      });
+    };
+
+    // A playlist: nothing is shown over the player.
+    close(1, 1);
+    close(1, 2);
+    close(2, 1);
+    QCOMPARE(questions().size(), 0);
+
+    // One question for each anime, about its latest episode
+    emit track::media::detection() -> currentEpisodeChanged(std::nullopt);
+    QCOMPARE(questions().size(), 2);
+
+    // The same episode isn't asked about again.
+    close(1, 2);
+    emit track::media::detection() -> currentEpisodeChanged(std::nullopt);
+    QCOMPARE(questions().size(), 2);
+
+    // A question is dropped once the list is updated some other way.
+    emit track::updateSession() -> listUpdated({.animeId = 2, .episode = 1});
+    QTRY_COMPARE(questions().size(), 1);
+
+    questions().first()->button(QMessageBox::Yes)->click();
+    QTRY_COMPARE(questions().size(), 0);
+    QCOMPARE(anime::db()->entry(1)->watchedEpisodes, 2);
+    QCOMPARE(anime::db()->entry(2)->watchedEpisodes, 0);
+  }
+
 private:
+  static QList<QMessageBox*> questions() {
+    QList<QMessageBox*> boxes;
+    for (auto* widget : QApplication::topLevelWidgets()) {
+      if (auto* box = qobject_cast<QMessageBox*>(widget)) boxes.append(box);
+    }
+    return boxes;
+  }
+
   QComboBox* filter(const QString& name) const {
     const auto* page = window_->findChild<gui::SearchWidget*>();
     if (!page) return nullptr;
